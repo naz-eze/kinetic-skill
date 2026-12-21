@@ -1,9 +1,14 @@
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { resolveInside, videoDir } from "./paths";
 
 const RUNTIME_DIR = path.resolve(import.meta.dirname, "runtime");
+/** three.js, served to section code at /three/ (the harness's import map names it "three"). */
+const THREE_DIR = path.resolve(path.dirname(createRequire(import.meta.url).resolve("three")), "..");
+/** The only parts of the three package a section may load: the library and its add-ons. */
+const THREE_SERVED = ["build/", "examples/jsm/"];
 export const ORIGIN = "https://kinetic.local";
 
 const g = globalThis as unknown as { __kineticBrowser?: Promise<Browser> };
@@ -29,7 +34,7 @@ function blockedErrors(context: BrowserContext): string[] {
   const blocked = [...(blockedByContext.get(context) ?? [])];
   if (!blocked.length) return [];
   return [
-    `Section code can't reach the internet; blocked ${blocked.slice(0, 3).join(", ")}${blocked.length > 3 ? ` and ${blocked.length - 3} more` : ""}. Bring pictures in with prepare_image (or capture_article) and load them from /assets/; fonts come from the style's font or env.loadFont.`,
+    `Section code can't reach the internet; blocked ${blocked.slice(0, 3).join(", ")}${blocked.length > 3 ? ` and ${blocked.length - 3} more` : ""}. Bring pictures in with prepare_image (or capture_article) and load them from /assets/; fonts come from the style's font or env.loadFont; three.js is imported as "three" and "three/addons/…", never from a CDN.`,
   ];
 }
 
@@ -62,6 +67,17 @@ async function limited<T>(page: Page, ms: number, what: string, work: Promise<T>
  */
 export const EVALUATE_SHIM = "globalThis.__name = globalThis.__name || ((fn) => fn);";
 
+/**
+ * WebGL for 3D sections. On a Mac the graphics card draws it (through Metal); elsewhere Chromium's
+ * built-in software renderer does, which is slower but needs no drivers. The 2D canvas stays on the
+ * CPU either way, so 2D sections draw exactly as they did before 3D existed.
+ * KINETIC_GPU=off forces the software renderer.
+ */
+const GPU_ARGS =
+  process.platform === "darwin" && process.env.KINETIC_GPU !== "off"
+    ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--disable-accelerated-2d-canvas"]
+    : [];
+
 /** One shared headless Chromium for previews, renders and article captures. */
 export function getBrowser(): Promise<Browser> {
   if (!g.__kineticBrowser) {
@@ -72,6 +88,7 @@ export function getBrowser(): Promise<Browser> {
           "--js-flags=--max-old-space-size=1536",
           "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
           "--dns-prefetch-disable",
+          ...GPU_ARGS,
         ], })
       .then((b) => {
         b.on("disconnected", () => (g.__kineticBrowser = undefined));
@@ -95,6 +112,9 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".avif": "image/avif",
   ".woff2": "font/woff2",
+  ".glb": "model/gltf-binary",
+  ".wasm": "application/wasm",
+  ".hdr": "application/octet-stream",
 };
 
 /**
@@ -102,7 +122,8 @@ const TYPES: Record<string, string> = {
  *   /harness.*   → the Kinetic runtime
  *   /chunk/*     → the chunk being rendered
  *   /shared/*    → cross-chunk code the motion agent maintains
- *   /assets/*    → prepared images and captures
+ *   /assets/*    → prepared images, captures and 3D models (/assets/models/)
+ *   /three/*     → the three.js library and its add-ons
  * Each context gets its own renderer process, which lets renders run in parallel.
  */
 export async function newHarnessContext(
@@ -150,6 +171,7 @@ export async function newHarnessContext(
       else if (p.startsWith("/chunk/")) file = resolveInside(path.join(root, "chunks", chunkId), p.slice(7));
       else if (p.startsWith("/shared/")) file = resolveInside(path.join(root, "shared"), p.slice(8));
       else if (p.startsWith("/assets/")) file = resolveInside(path.join(root, "assets"), p.slice(8));
+      else if (p.startsWith("/three/") && THREE_SERVED.some((d) => p.startsWith(`/three/${d}`))) file = resolveInside(THREE_DIR, p.slice(7));
       else return route.fulfill({ status: 404, body: `Not found: ${p}` });
       const body = await readFile(/*turbopackIgnore: true*/ file);
       return route.fulfill({

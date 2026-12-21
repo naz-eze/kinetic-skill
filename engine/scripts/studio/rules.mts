@@ -10,6 +10,9 @@ import path from "node:path";
 import { motionInstructions } from "@/mastra/agents/motion-instructions";
 import { producerInstructions } from "@/mastra/agents/producer-instructions";
 import { storyboardInstructions } from "@/mastra/agents/storyboard-instructions";
+import { readModelManifest } from "@/video/models";
+import { fileIn } from "./store.mjs";
+import { threeRules } from "./three-rules.mjs";
 
 const CLI = "kinetic";
 
@@ -65,6 +68,7 @@ You are working in Claude Code, not the Kinetic app. Where these rules name the 
 - prepareAsset → ${CLI} prepare-image ${id} --asset <iN> (a collected picture) or --url <image url>, with
   --subject "…" [--kind logo|person|image]
 - captureArticle → ${CLI} capture ${id} --url <url> --source <sN> [--highlight "exact sentence"]
+- 3D models (only in projects that use 3D) → ${CLI} models ${id}
 - listSounds → ${CLI} sounds ${id}; createSound → ${CLI} create-sound ${id} --name <name> --seconds <n> --description "…" (paid; only when nothing in the library fits)
 - webSearch / readSource → WebSearch / WebFetch.
 - "The brief attaches the frame" → the brief gives the handoff frame's file path: Read it to see it.
@@ -100,8 +104,19 @@ function scriptPreferences(): string {
   return file ? "\n\n" + readFileSync(file, "utf8").trim() + "\n" : "";
 }
 
+/** A project draws in 3D once it says so ("threeD": true in project.json) or has a model added. */
+export function usesThree(id: string): boolean {
+  if (!/^[a-z0-9]+$/.test(id)) return false;
+  try {
+    if (existsSync(fileIn(id, "project.json")) && JSON.parse(readFileSync(fileIn(id, "project.json"), "utf8")).threeD === true) return true;
+    return readModelManifest(id).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function rules(kind: string, id = "<project>"): string {
-  if (kind === "motion") return motionHeader(id) + motionInstructions;
+  if (kind === "motion") return motionHeader(id) + motionInstructions + (usesThree(id) ? threeRules : "");
   if (kind === "storyboard") return storyboardHeader(id) + storyboardInstructions;
   if (kind === "script") return scriptHeader(id) + pick(producerInstructions, SCRIPT_SECTIONS) + scriptPreferences();
   throw new Error('rules takes "script", "storyboard" or "motion".');

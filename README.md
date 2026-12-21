@@ -108,6 +108,25 @@ section designer.
   the commands are in [`engine/scripts/studio/`](engine/scripts/studio/). Run `kinetic help` (or
   `./bin/kinetic help` from a clone) to see them all.
 
+## 3D sections
+
+A project can also draw in 3D with [three.js](https://threejs.org), for beats where depth explains
+something: a figure seen from several sides, how parts fit together, a comparison in the round.
+The 3D layer sits inside the same frame, so 2D type, labels and charts go behind and in front of it.
+
+- Turn it on with `"threeD": true` in `project.json`, or by adding a model:
+  `kinetic add-model <id> <file.glb> --subject "…"`.
+- Models are binary glTF (`.glb`, one self-contained file; Blender exports it). The kit reads each
+  model's parts, bones, animation clips and morph targets, so the designer uses the real names.
+- Models you reuse in every video go in `kinetic/models/` or `~/.kinetic/models/`; add one to a
+  project by name (`kinetic add-model <id> figure`). `kinetic models <id>` lists both.
+- three.js is served from the kit itself (section code has no internet). On a Mac the graphics
+  card renders it; elsewhere Chromium's software renderer does, which is slower.
+  `KINETIC_GPU=off` forces the software renderer.
+
+The kit does not make or pose models: a figure's set poses have to come with the model, as
+animation clips or pose data.
+
 ## What it costs
 
 The kit is free. You pay for your own Claude Code usage and, if you use it, ElevenLabs. The
@@ -123,7 +142,8 @@ Each section is a plain JavaScript module with a pure `render(ctx, t, env)` func
 Canvas 2D context. Headless Chromium (Playwright) renders the frames in parallel, FFmpeg encodes
 them and mixes the narration with the section's sound cues, and the sections are joined into one
 film. Because `render` is a pure function of time, any frame can be previewed instantly, which is
-what lets the designer check its own work.
+what lets the designer check its own work. A 3D section follows the same contract: `env.three()`
+gives it a three.js renderer whose picture is laid onto the frame, posed from `t` alone.
 
 ## Licence
 

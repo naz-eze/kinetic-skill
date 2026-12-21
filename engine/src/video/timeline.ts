@@ -26,4 +26,6 @@ export interface HarnessConfig {
   style: StyleSettings;
   timeline: ChunkTimeline;
   assets: unknown[];
+  /** 3D models added to the project (env.models); absent in projects without any. */
+  models?: unknown[];
 }

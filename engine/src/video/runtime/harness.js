@@ -75,6 +75,117 @@ async function loadFont(family, weights = [300, 400, 500, 600, 700, 800, 900]) {
   ).catch(() => {});
 }
 
+/** A path inside this project (/assets/…, /chunk/…, /shared/…), or an error saying why not. */
+function localUrl(src, what) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src) && !src.startsWith(location.origin)) {
+    throw new Error(`${what}("${src}"): section code has no internet. Load a local path such as /assets/models/….`);
+  }
+  return new URL(src.replace(/^\.?\/?/, "/"), location.origin).href;
+}
+
+/**
+ * 3D for a section: one three.js WebGL renderer on its own transparent canvas, drawn onto the 2D
+ * frame by draw(). three.js loads only when a section asks for this, so 2D sections pay nothing.
+ * Every call returns the same stage (a page gets one renderer); options count on the first call.
+ */
+let stagePromise = null;
+function three(options = {}) {
+  stagePromise ??= (async () => {
+    const THREE = await import("three");
+    const scale = Math.min(2, Math.max(0.5, Number(options.scale) || 1));
+    const layer = document.createElement("canvas");
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas: layer,
+        antialias: options.antialias !== false,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: "high-performance",
+      });
+    } catch (e) {
+      throw new Error(`env.three(): WebGL could not start on this computer (${e?.message || e}).`);
+    }
+    renderer.setPixelRatio(1);
+    renderer.setSize(Math.round(config.width * scale), Math.round(config.height * scale), false);
+    renderer.setClearColor(0x000000, 0);
+    layer.addEventListener("webglcontextlost", () => pushError("The 3D renderer lost its WebGL context (too much GPU memory: smaller textures, fewer render targets)."));
+
+    const models = new Map();
+    let loaderPromise = null;
+    const loader = () =>
+      (loaderPromise ??= (async () => {
+        const [{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
+          import("three/addons/loaders/GLTFLoader.js"),
+          import("three/addons/loaders/DRACOLoader.js"),
+          import("three/addons/libs/meshopt_decoder.module.js"),
+        ]);
+        const draco = new DRACOLoader().setDecoderPath("/three/examples/jsm/libs/draco/gltf/");
+        return new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+      })());
+    let roomTexture = null;
+    const v = new THREE.Vector3();
+
+    return {
+      THREE,
+      renderer,
+      canvas: layer,
+      /** Render the scene and lay it over what the 2D context has drawn so far. */
+      draw(ctx2d, scene, camera) {
+        renderer.render(scene, camera);
+        ctx2d.drawImage(layer, 0, 0, config.width, config.height);
+      },
+      /** Lay the 3D canvas over the frame after rendering it yourself (an EffectComposer, several passes). */
+      blit(ctx2d) {
+        ctx2d.drawImage(layer, 0, 0, config.width, config.height);
+      },
+      /**
+       * Where a 3D point lands in the frame, in canvas pixels, for pinning 2D labels and lines to
+       * the scene. `point` is a Vector3 in world space, or an Object3D (its world position).
+       */
+      project(point, camera) {
+        if (point.isObject3D) point.getWorldPosition(v);
+        else v.copy(point);
+        camera.updateMatrixWorld();
+        v.project(camera);
+        return { x: (v.x * 0.5 + 0.5) * config.width, y: (-v.y * 0.5 + 0.5) * config.height, visible: v.z > -1 && v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 };
+      },
+      /** Load a .glb from /assets/models/. Each call gives a fresh copy of the file's { scene, animations }. */
+      async loadModel(src) {
+        const url = localUrl(src, "loadModel");
+        if (!models.has(url)) {
+          models.set(
+            url,
+            fetch(url).then(async (res) => {
+              if (!res.ok) throw new Error(`loadModel("${src}"): no such file. Models are listed in env.models; add one with the add-model command.`);
+              return res.arrayBuffer();
+            }),
+          );
+        }
+        const [buffer, gltfLoader] = await Promise.all([models.get(url), loader()]);
+        const gltf = await gltfLoader.parseAsync(buffer.slice(0), url.slice(0, url.lastIndexOf("/") + 1));
+        // three.js decides whether a rigged part is in view from the pose of the first frame it
+        // drew. Frames here are drawn in any order, so a posed limb would vanish in a close-up.
+        gltf.scene.traverse((o) => {
+          if (o.isSkinnedMesh) o.frustumCulled = false;
+        });
+        return gltf;
+      },
+      /** A soft, neutral studio to light and reflect in: scene.environment = await stage.environment(). */
+      async environment() {
+        if (!roomTexture) {
+          const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          roomTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+          pmrem.dispose();
+        }
+        return roomTexture;
+      },
+    };
+  })();
+  return stagePromise;
+}
+
 // Timeline lookups so motion can key off narration instead of hard-coded seconds.
 const timeline = config.timeline;
 const segById = new Map(timeline.segments.map((s) => [s.id, s]));
@@ -86,9 +197,11 @@ const env = {
   style: config.style,
   timeline,
   assets: config.assets,
+  models: config.models ?? [],
   random: mulberry32,
   loadImage,
   loadFont,
+  three,
   segment(id) {
     const s = segById.get(id);
     if (!s) throw new Error(`Unknown segment ${id}. Segments in this chunk: ${[...segById.keys()].join(", ")}`);

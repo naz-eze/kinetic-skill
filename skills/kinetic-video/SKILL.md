@@ -123,6 +123,18 @@ frame sequence with ffmpeg (30 fps, e.g. `video/assets/clips/<name>/f00001.jpg â
 which source seconds each piece came from), then tell the section designer where the frames are,
 so the section draws the frame for each moment. Use it when the narration shows the product working.
 
+## 3D
+A project can draw in 3D (three.js) where depth explains something: a figure seen from several
+sides, how parts fit, a comparison in the round. It's off unless the user asks for 3D or supplies
+a model. Turn it on with `"threeD": true` in `project.json`, or by adding a model, before the
+first section is designed:
+`kinetic add-model <id> <file.glb | library name> [--subject "â€¦"]` (`.glb` only; `kinetic models <id>`
+lists the project's models and the user's library in `kinetic/models/` and `~/.kinetic/models/`).
+The section designer then gets the 3D rules and the model list by itself. In its notes, say which
+beats should be 3D and which model to use. The kit can't make or pose a model: if a beat needs a
+figure in a set pose and no model with that pose exists, tell the user rather than letting the
+designer improvise one.
+
 ## Script style
 The script rules end with style preferences (`preferences/script-style.md` in the kit). If the
 creator wants a different style, write their preferences to `kinetic/script-style.md` (this

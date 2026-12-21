@@ -37,6 +37,8 @@ export interface StudioProject {
   style: StyleSettings | null;
   /** Burn captions of the narration into the export. */
   captions?: boolean;
+  /** Sections may draw in 3D with three.js (also on once a model is added with add-model). */
+  threeD?: boolean;
   /** Short-form pacing for a long video too: small gaps between paragraphs and each clip's silent tail cut. */
   tightPauses?: boolean;
   /** Paragraph ids (e.g. "b20") whose recording ends in a long silence: cut it, keeping the normal gaps. */

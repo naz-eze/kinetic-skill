@@ -9,6 +9,10 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <!-- three.js for 3D sections, served locally; a section that never imports it never loads it. -->
+    <script type="importmap">
+      { "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+    </script>
     <script type="module" src="/harness.js"></script>
   </body>
 </html>
