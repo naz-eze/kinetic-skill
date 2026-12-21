@@ -1,11 +1,52 @@
-# figure.glb: stylised bodybuilder mannequin
+# figure.glb and figure-<division>.glb: stylised physique mannequins
 
 A matte, faceless mannequin with a bodybuilder's proportions, for explainer shorts about poses,
 judging and divisions. Fully procedural (no third-party mesh, so no licence to track).
 
+## The divisions
+
+One file per division. All share the skeleton, the part names and the A-pose of the bodybuilder,
+so section code written for one works on the others. Each is a `BUILDS` entry in `figure.js`:
+the bodybuilder resized (trunk sections, single parts), plus hands, heels and stage wear.
+
+| File | Division | Wear | Hands | Clips |
+|------|----------|------|-------|-------|
+| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB |
+| figure-classic-physique.glb | Classic Physique (IFBB: Classic Bodybuilding) | Shorts (short, tight) | fists | the same three |
+| figure-mens-physique.glb | Men's Physique | Shorts (board shorts to above the knee) | open | Relaxed, MensPhysiqueFront, MensPhysiqueBack |
+| figure-womens-bodybuilding.glb | Women's Bodybuilding | Top, Bottoms; barefoot | fists | Relaxed, FrontDoubleBiceps |
+| figure-womens-physique.glb | Women's Physique | Top, Bottoms; barefoot | open | Relaxed, FrontDoubleBiceps |
+| figure-womens-figure.glb | Figure (IFBB: Body Fitness; also Fitness) | Top, Bottoms; heels | open | Relaxed |
+| figure-wellness.glb | Wellness | Top, Bottoms; heels | open | Relaxed |
+| figure-bikini.glb | Bikini | Top, Bottoms; heels | open | Relaxed, BikiniFront, BikiniBack |
+
+- Stage wear is its own part ("Shorts", or "Top" and "Bottoms") in a second material, "Garment"
+  (#34343A). The women's builds also have a "Hair" part (a bun) in the Figure material.
+- Every build is 1.80 m barefoot, so the same camera framing fits all. In heels the figure stands
+  7.5 cm taller (1.875 m; the bun reaches 1.883 m), still with the feet on y = 0.
+- "MensPhysiqueFront": the figure's left hand resting on the hip, elbow out to the side and a
+  little back; the left leg moved slightly to the side; the right arm hanging a little away from
+  the body, hand open. The first pose with two different arms: `right: { … }` in `POSES` gives the
+  right arm its own angles. The hand on the hip sinks a little into the shorts.
+- "MensPhysiqueBack": the same arms with the lats spread wider; the left leg moved slightly back
+  and to the side, resting on its toes. The figure still faces +Z in the clip: turn the figure or
+  the camera to show the back.
+- "BikiniFront": the left hand resting on the hip, the left leg moved slightly to the side with
+  the knee straight, the right arm hanging a little away from the body, hand open; chest out.
+  The hips stay level (the rig has no hip tilt).
+- "BikiniBack": the same hand on the hip and leg to the side, with the lower back a little
+  arched; made to be shown from behind.
+- The other division poses (quarter turns, the other women's divisions)
+  are not made yet: add them to `POSES` and to the build's `clips`.
+- Under the board shorts the quads, hamstrings and glutes are still there as parts, hidden. In a
+  wide stance they may show through; widen the shorts in `parts()` if so.
+- Proportions were set by eye against the bodybuilder, not from measurements.
+
 ## Regenerate
 
-    node kinetic/models/src/generate.mjs            # writes kinetic/models/figure.glb
+    node kinetic/models/src/generate.mjs                  # figure.glb only
+    node kinetic/models/src/generate.mjs mens-physique    # one build
+    node kinetic/models/src/generate.mjs all              # every build
     FIGURE_VERBOSE=1 node kinetic/models/src/generate.mjs   # also lists triangles per part
 
 `generate.mjs` opens headless Chromium (playwright-core and three.js from this repo's

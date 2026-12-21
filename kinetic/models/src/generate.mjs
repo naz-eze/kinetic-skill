@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 /**
- * Builds kinetic/models/figure.glb: a rigged, stylised bodybuilder mannequin.
+ * Builds the rigged, stylised mannequins in kinetic/models/: figure.glb (men's bodybuilding) and one
+ * figure-<division>.glb for each other build in figure.js.
  *
- *   node kinetic/models/src/generate.mjs [out.glb]
+ *   node kinetic/models/src/generate.mjs                  figure.glb only
+ *   node kinetic/models/src/generate.mjs mens-physique    one build (names: BUILDS in figure.js)
+ *   node kinetic/models/src/generate.mjs all              every build
+ *   FIGURE_OUT=<folder> …                                 write somewhere else (for trying things out)
  *
  * The figure is built in a headless Chromium page (three.js from this repo's node_modules) by
  * figure.js, exported with GLTFExporter and written here. No other tools are needed.
@@ -16,7 +20,8 @@ import { chromium } from "playwright-core";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const THREE_DIR = path.resolve(path.dirname(require.resolve("three")), "..");
-const out = path.resolve(process.argv[2] ?? path.join(here, "..", "figure.glb"));
+const outDir = path.resolve(process.env.FIGURE_OUT ?? path.join(here, ".."));
+const want = process.argv[2] ?? "bodybuilding";
 const ORIGIN = "https://figure.local";
 
 const html = `<!doctype html><html><head><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head><body></body></html>`;
@@ -37,15 +42,18 @@ try {
     }
   });
   await page.goto(ORIGIN + "/");
-  const res = await page.evaluate(async () => {
-    const { buildFigure } = await import("/figure.js");
-    return buildFigure();
-  });
-  const bytes = Buffer.from(res.base64, "base64");
-  await writeFile(out, bytes);
-  console.log(`\n${out}\n${(bytes.length / 1024 / 1024).toFixed(2)} MB, ${res.triangles.toLocaleString("en-US")} triangles, ${res.parts.length} parts, ${res.bones.length} bones`);
-  console.log(`bounds x ${res.bounds.min[0].toFixed(3)}..${res.bounds.max[0].toFixed(3)}  y ${res.bounds.min[1].toFixed(3)}..${res.bounds.max[1].toFixed(3)}  z ${res.bounds.min[2].toFixed(3)}..${res.bounds.max[2].toFixed(3)}`);
-  if (process.env.FIGURE_VERBOSE) for (const p of res.parts) console.log(`  ${p.name.padEnd(12)} ${String(p.triangles).padStart(6)} tris`);
+  const names = await page.evaluate(async () => Object.keys((await import("/figure.js")).BUILDS));
+  if (want !== "all" && !names.includes(want)) throw new Error(`no build "${want}" (have: ${names.join(", ")}, or "all")`);
+  for (const name of want === "all" ? names : [want]) {
+    console.log(`\n── ${name}`);
+    const res = await page.evaluate(async (n) => (await import("/figure.js")).buildFigure(n), name);
+    const out = path.join(outDir, res.file + ".glb");
+    const bytes = Buffer.from(res.base64, "base64");
+    await writeFile(out, bytes);
+    console.log(`${out}\n${(bytes.length / 1024 / 1024).toFixed(2)} MB, ${res.triangles.toLocaleString("en-US")} triangles, ${res.parts.length} parts, ${res.bones.length} bones`);
+    console.log(`bounds x ${res.bounds.min[0].toFixed(3)}..${res.bounds.max[0].toFixed(3)}  y ${res.bounds.min[1].toFixed(3)}..${res.bounds.max[1].toFixed(3)}  z ${res.bounds.min[2].toFixed(3)}..${res.bounds.max[2].toFixed(3)}`);
+    if (process.env.FIGURE_VERBOSE) for (const p of res.parts) console.log(`  ${p.name.padEnd(12)} ${String(p.triangles).padStart(6)} tris`);
+  }
 } finally {
   await browser.close();
 }

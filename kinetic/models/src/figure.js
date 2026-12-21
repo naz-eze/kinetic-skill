@@ -203,34 +203,130 @@ const W = {
   foot: () => [["FootL", 1]],
 };
 
+// ───────────────────────────── builds (one per division) ─────────────────────────────
+// Every build is the same skeleton and the same parts as the bodybuilder, resized. Numbers are scale factors against
+// the bodybuilder (1 = unchanged).
+//   chest, waist, pelvis   [width, depth] of that section of the trunk; chest width also sets the shoulder width
+//   m                      size of single parts: a number scales the part's thickness (not its length), [x, y, z] scales each axis
+//   legDx                  hip joints and legs moved outward (metres)
+//   hands                  "fist" or "open"
+//   heels                  height of the heel in metres (the foot is built on its toes and the figure stands that much taller)
+//   wear                   "trunks" (the plain pelvis volume), "boardshorts", "classic" (short tight shorts), "twopiece"
+//   bust                   size of the cups of the two-piece top (1 = the default)
+//   hair                   a bun at the back of the head
+//   clips                  which of POSES to bake in
+const WOMAN = { hands: "open", wear: "twopiece", hair: true, legDx: 0.008, hipCurve: true };
+export const BUILDS = {
+  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB"] },
+  "mens-physique": {
+    file: "figure-mens-physique", hands: "open", wear: "boardshorts", hipCurve: true, clips: ["Relaxed", "MensPhysiqueFront", "MensPhysiqueBack"],
+    chest: [0.95, 0.92], waist: [0.87, 0.89], pelvis: [0.93, 0.95],
+    m: { Neck: 0.9, Traps: [0.7, 0.72, 0.6], Teres: 0.8, Deltoid: 0.86, Pec: [0.97, 0.95, 0.72], Lat: 0.88, Abs: [0.95, 1, 0.76], LowerBack: 0.85, Arm: 0.92, Biceps: 0.82, Triceps: 0.8, Forearm: 0.86,
+      Glute: [0.88, 0.94, 0.7], Leg: 0.9, Quad: 0.8, Hamstring: 0.82, Calf: 0.86 },
+  },
+  "classic-physique": {
+    file: "figure-classic-physique", wear: "classic", hipCurve: true, clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB"],
+    chest: [0.98, 0.96], waist: [0.88, 0.91], pelvis: [0.95, 0.96],
+    m: { Neck: 0.95, Traps: 0.88, Deltoid: 0.96, Pec: [1, 1, 0.94], Arm: 0.96, Biceps: 0.94, Triceps: 0.93, Forearm: 0.94, Glute: 0.94, Leg: 0.95, Quad: 0.93, Hamstring: 0.93, Calf: 0.94 },
+  },
+  bikini: {
+    ...WOMAN, file: "figure-bikini", heels: 0.075, bust: 1.3, clips: ["Relaxed", "BikiniFront", "BikiniBack"],
+    chest: [0.78, 0.8], waist: [0.74, 0.78], pelvis: [0.96, 0.94],
+    m: { Head: [0.94, 0.94, 0.94], Neck: 0.72, Traps: 0.48, Teres: 0.5, Deltoid: 0.56, Pec: [0.88, 0.88, 0.4], Lat: 0.52, Abs: [0.9, 1, 0.6], Obliques: 0.9, LowerBack: 0.55, Arm: 0.66, Biceps: 0.46, Triceps: 0.48, Forearm: 0.54, Hand: [0.84, 0.84, 0.84],
+      Glute: [0.93, 1, 0.8], Leg: 0.82, Quad: 0.6, Hamstring: 0.7, Calf: 0.64, Foot: 0.86 },
+  },
+  wellness: {
+    ...WOMAN, file: "figure-wellness", heels: 0.075, clips: ["Relaxed"],
+    chest: [0.83, 0.85], waist: [0.78, 0.82], pelvis: [1.02, 1.0],
+    m: { Head: [0.94, 0.94, 0.94], Neck: 0.78, Traps: 0.6, Teres: 0.7, Deltoid: 0.7, Pec: [0.9, 0.9, 0.5], Lat: 0.7, Abs: [1, 1, 0.85], LowerBack: 0.75, Arm: 0.7, Biceps: 0.6, Triceps: 0.62, Forearm: 0.64, Hand: [0.84, 0.84, 0.84],
+      Glute: [1.05, 1.03, 1.06], Leg: 0.98, Quad: 0.94, Hamstring: 1.0, Calf: 0.82, Foot: 0.86 },
+  },
+  "womens-figure": {
+    ...WOMAN, file: "figure-womens-figure", heels: 0.075, clips: ["Relaxed"],
+    chest: [0.88, 0.87], waist: [0.75, 0.8], pelvis: [0.96, 0.95],
+    m: { Head: [0.94, 0.94, 0.94], Neck: 0.8, Traps: 0.66, Teres: 0.85, Deltoid: 0.84, Pec: [0.92, 0.92, 0.55], Lat: 0.84, Abs: [1, 1, 0.8], LowerBack: 0.8, Arm: 0.74, Biceps: 0.68, Triceps: 0.7, Forearm: 0.68, Hand: [0.84, 0.84, 0.84],
+      Glute: 0.94, Leg: 0.88, Quad: 0.82, Hamstring: 0.84, Calf: 0.8, Foot: 0.86 },
+  },
+  "womens-physique": {
+    ...WOMAN, file: "figure-womens-physique", clips: ["Relaxed", "FrontDoubleBiceps"],
+    chest: [0.9, 0.89], waist: [0.77, 0.82], pelvis: [0.95, 0.95],
+    m: { Head: [0.94, 0.94, 0.94], Neck: 0.82, Traps: 0.68, Deltoid: 0.88, Pec: [0.94, 0.94, 0.6], Lat: 0.9, Abs: [1, 1, 0.9], LowerBack: 0.85, Arm: 0.78, Biceps: 0.76, Triceps: 0.76, Forearm: 0.72, Hand: [0.84, 0.84, 0.84],
+      Glute: 0.92, Leg: 0.9, Quad: 0.87, Hamstring: 0.87, Calf: 0.84, Foot: 0.86 },
+  },
+  "womens-bodybuilding": {
+    ...WOMAN, hands: "fist", file: "figure-womens-bodybuilding", clips: ["Relaxed", "FrontDoubleBiceps"],
+    chest: [0.93, 0.92], waist: [0.8, 0.85], pelvis: [0.95, 0.95],
+    m: { Head: [0.94, 0.94, 0.94], Neck: 0.86, Traps: 0.8, Deltoid: 0.93, Pec: [0.96, 0.96, 0.68], Lat: 0.95, LowerBack: 0.9, Arm: 0.84, Biceps: 0.86, Triceps: 0.86, Forearm: 0.8, Hand: [0.86, 0.86, 0.86],
+      Glute: 0.94, Leg: 0.93, Quad: 0.93, Hamstring: 0.92, Calf: 0.9, Foot: 0.88 },
+  },
+};
+/** The build in use (set by buildFigure). */
+let B = BUILDS.bodybuilding;
+const SHOULDER_X = SHOULDER[0];
+
+/** A shape resized by s = [sx, sy, sz] about the point c. */
+function scaled(f, s, c) {
+  if (!s || (s[0] === 1 && s[1] === 1 && s[2] === 1)) return f;
+  const m = Math.min(s[0], s[1], s[2]);
+  return (x, y, z) => f(c[0] + (x - c[0]) / s[0], c[1] + (y - c[1]) / s[1], c[2] + (z - c[2]) / s[2]) * m;
+}
+const partScale = (name) => { const s = B.m?.[name]; return s == null ? null : typeof s === "number" ? [s, 1, s] : s; };
+/** The three sections of the trunk: scale and the axis it is taken about. */
+function trunk() {
+  const g = (s, z) => ({ s: s ? [s[0], 1, s[1]] : null, c: [0, 0, z] });
+  // the abs sit on the waist but must stay proud of the ribcage above them, so they take the deeper of the two
+  const abs = B.waist ? [B.waist[0], Math.max(B.waist[1], B.chest?.[1] ?? 1)] : null;
+  return { chest: g(B.chest, -0.012), waist: g(B.waist, 0), abs: g(abs, 0), pelvis: g(B.pelvis, 0) };
+}
+
 // ───────────────────────────── the parts ─────────────────────────────
 // { name, shape, weights, mirror, h } — h is the mesh cell size in metres (smaller = finer).
 // A part with mirror: true is built for the left ("…L") and mirrored to make "…R".
+// Options that place a part in a build: grp (the trunk section it sits on), arm (the shape is written in the arm's own
+// axes), leg (it moves out with the legs), about (the point its own scale in B.m is taken about).
 /** Mesh cell sizes are multiplied by this: raise it for fewer triangles. */
 const DETAIL = 1.4;
 
 function parts() {
   const P = [];
-  const add = (name, shape, weights, opts = {}) => P.push({ name, shape, weights, mirror: !!opts.mirror, h: (opts.h ?? 0.0075) * DETAIL });
+  const F = {}; // finished shapes by name, for the clothes to wrap
+  const G = trunk();
+  const add = (name, shape, weights, opts = {}) => {
+    let f = scaled(shape, partScale(opts.mirror ? name.slice(0, -1) : name), opts.about ?? [0, 0, 0]);
+    let w = weights;
+    if (opts.arm) f = inArm(f);
+    const g = opts.grp && G[opts.grp];
+    if (g && g.s) {
+      f = scaled(f, g.s, g.c);
+      w = (x, y, z) => weights(g.c[0] + (x - g.c[0]) / g.s[0], y, g.c[2] + (z - g.c[2]) / g.s[2]);
+    }
+    if (opts.leg && B.legDx) { const f0 = f, dx = B.legDx; f = (x, y, z) => f0(x - dx, y, z); }
+    F[name] = f;
+    P.push({ name, shape: f, weights: w, mirror: !!opts.mirror, h: (opts.h ?? 0.0075) * DETAIL, material: opts.material });
+  };
+  const onChest = (f) => scaled(f, G.chest.s, G.chest.c), onWaist = (f) => scaled(f, G.waist.s, G.waist.c);
 
   // Head, neck
-  add("Head", U(0.035, ell([0, 1.705, -0.01], [0.08, 0.095, 0.098]), ell([0, 1.647, 0.02], [0.066, 0.07, 0.07])), W.head, { h: 0.008 });
-  add("Neck", cone([0, 1.47, -0.03], [0, 1.635, -0.012], 0.072, 0.06), W.neck, { h: 0.008 });
+  add("Head", U(0.035, ell([0, 1.705, -0.01], [0.08, 0.095, 0.098]), ell([0, 1.647, 0.02], [0.066, 0.07, 0.07])), W.head, { h: 0.008, about: [0, 1.6, -0.01] });
+  if (B.hair) add("Hair", ell([0, 1.762, -0.092], [0.05, 0.046, 0.05]), W.head, { h: 0.008 });
+  add("Neck", cone([0, 1.47, -0.03], [0, 1.635, -0.012], 0.072, 0.06), W.neck, { h: 0.008, about: [0, 0, -0.02] });
 
   // Torso (neutral): ribcage, waist, shoulder yoke
   add(
     "Torso",
     U(
       0.05,
-      ell([0, 1.3, -0.012], [0.168, 0.2, 0.125]),
-      ell([0, 1.09, 0.0], [0.132, 0.17, 0.104]),
-      sym(cone([0, 1.44, -0.025], [0.175, 1.44, -0.02], 0.062, 0.046)),
+      onChest(ell([0, 1.3, -0.012], [0.168, 0.2, 0.125])),
+      onWaist(ell([0, 1.09, 0.0], [0.132, 0.17, 0.104])),
+      onChest(sym(cone([0, 1.44, -0.025], [0.175, 1.44, -0.02], 0.062, 0.046))),
+      // the curve from waist to hip (only where a build asks for it; the bodybuilder has a ledge there)
+      ...(B.hipCurve ? [scaled(ell([0, 0.97, -0.005], [0.158, 0.11, 0.08]), G.pelvis.s, G.pelvis.c)] : []),
     ),
-    W.torso,
+    G.chest.s ? (x, y, z) => W.torso(x / G.chest.s[0], y, z) : W.torso,
     { h: 0.009 },
   );
   // Pelvis (neutral): the posing-trunks volume
-  add("Pelvis", U(0.04, ell([0, 0.945, -0.005], [0.168, 0.115, 0.118]), ell([0, 0.875, 0.0], [0.09, 0.075, 0.088])), W.pelvis, { h: 0.009 });
+  add("Pelvis", U(0.04, ell([0, 0.945, -0.005], [0.168, 0.115, 0.118]), ell([0, 0.875, 0.0], [0.09, 0.075, 0.088])), W.pelvis, { h: 0.009, grp: "pelvis" });
 
   // Traps: slope from the neck to each shoulder, plus the diamond down the upper back
   add(
@@ -243,16 +339,17 @@ function parts() {
       cone([0, 1.5, -0.108], [0, 1.27, -0.122], 0.05, 0.018, [1.3, 1, 0.6]),
     ),
     W.traps,
+    { grp: "chest", about: [0, 1.5, -0.06] },
   );
   // Rear shoulder blade muscles (teres, infraspinatus): neutral filler between lat, trap and rear deltoid
-  add("TeresL", cone([0.065, 1.335, -0.112], [0.175, 1.4, -0.085], 0.034, 0.05, [1, 1, 0.75]), W.pec, { mirror: true });
+  add("TeresL", cone([0.065, 1.335, -0.112], [0.175, 1.4, -0.085], 0.034, 0.05, [1, 1, 0.75]), W.pec, { mirror: true, grp: "chest", about: [0.12, 1.37, -0.08] });
 
   // Chest
   add(
     "PecL",
     U(0.035, rbox([0.092, 1.35, 0.078], [0.048, 0.044, 0.014], 0.043, [-10, 16, 0]), ell([0.158, 1.385, 0.06], [0.06, 0.045, 0.045], [0, 0, 25])),
     W.pec,
-    { mirror: true },
+    { mirror: true, grp: "chest", about: [0.1, 1.36, 0.03] },
   );
 
   // Abs: three rows of two blocks and a longer lower pair
@@ -267,54 +364,57 @@ function parts() {
       sym(rbox([0.041, 1.04, 0.082], [0.017, 0.01, 0.007], 0.018, [6, 0, -5])),
     ),
     W.trunk,
-    { h: 0.0038 },
+    { h: 0.0038, grp: "abs", about: [0, 1.15, 0.07] },
   );
-  add("ObliquesL", ell([0.096, 1.085, -0.016], [0.044, 0.12, 0.082], [0, 0, -7]), W.trunk, { mirror: true });
-  add("LowerBack", sym(ell([0.04, 1.1, -0.09], [0.04, 0.15, 0.034], [-4, 0, 0])), W.trunk);
+  add("ObliquesL", ell([0.096, 1.085, -0.016], [0.044, 0.12, 0.082], [0, 0, -7]), W.trunk, { mirror: true, grp: "waist", about: [0.07, 1.085, -0.016] });
+  add("LowerBack", sym(ell([0.04, 1.1, -0.09], [0.04, 0.15, 0.034], [-4, 0, 0])), W.trunk, { grp: "waist", about: [0, 1.1, -0.06] });
 
   // Lats: wings from the armpit to the waist
   add(
     "LatL",
     U(0.03, ell([0.132, 1.27, -0.062], [0.07, 0.175, 0.052], [0, -28, -14]), ell([0.172, 1.385, -0.04], [0.038, 0.06, 0.05]), ell([0.08, 1.23, -0.112], [0.07, 0.15, 0.028], [-4, 0, -10])),
     W.lat,
-    { mirror: true },
+    { mirror: true, grp: "chest", about: [0.11, 1.27, -0.04] },
   );
 
   // Shoulder and arm (written in the arm's own axes: down the arm is −Y)
   add(
     "DeltoidL",
-    inArm(U(0.03, ell([0.014, -0.035, 0.0], [0.075, 0.105, 0.085]), cone([0.02, -0.06, 0], [0.03, -0.155, 0], 0.058, 0.032))),
+    U(0.03, ell([0.014, -0.035, 0.0], [0.075, 0.105, 0.085]), cone([0.02, -0.06, 0], [0.03, -0.155, 0], 0.058, 0.032)),
     W.deltoid,
-    { mirror: true },
+    { mirror: true, arm: true },
   );
   add(
     "ArmL",
-    inArm(U(0.02, cone([0, 0, 0], [0, -UPPER_ARM, 0], 0.055, 0.046), cone([0, -UPPER_ARM, 0], [0, -(UPPER_ARM + FOREARM), 0], 0.046, 0.034))),
+    U(0.02, cone([0, 0, 0], [0, -UPPER_ARM, 0], 0.055, 0.046), cone([0, -UPPER_ARM, 0], [0, -(UPPER_ARM + FOREARM), 0], 0.046, 0.034)),
     W.armCore,
-    { mirror: true },
+    { mirror: true, arm: true },
   );
-  add("BicepsL", inArm(U(0.03, ell([0.0, -0.185, 0.036], [0.05, 0.09, 0.058]), ell([0.0, -0.207, 0.064], [0.038, 0.05, 0.053]))), W.upperArm, { mirror: true });
+  add("BicepsL", U(0.03, ell([0.0, -0.185, 0.036], [0.05, 0.09, 0.058]), ell([0.0, -0.207, 0.064], [0.038, 0.05, 0.053])), W.upperArm, { mirror: true, arm: true });
   add(
     "TricepsL",
-    inArm(U(0.02, ell([0.0, -0.16, -0.034], [0.052, 0.12, 0.052]), ell([0.03, -0.125, -0.024], [0.036, 0.08, 0.042]))),
+    U(0.02, ell([0.0, -0.16, -0.034], [0.052, 0.12, 0.052]), ell([0.03, -0.125, -0.024], [0.036, 0.08, 0.042])),
     W.upperArm,
-    { mirror: true },
+    { mirror: true, arm: true },
   );
   add(
     "ForearmL",
-    inArm(U(0.03, ell([0.006, -0.38, 0.006], [0.056, 0.1, 0.056]), cone([0, -0.4, 0], [0, -0.55, 0], 0.046, 0.033, [0.9, 1, 1.1]))),
+    U(0.03, ell([0.006, -0.38, 0.006], [0.056, 0.1, 0.056]), cone([0, -0.4, 0], [0, -0.55, 0], 0.046, 0.033, [0.9, 1, 1.1])),
     W.forearm,
-    { mirror: true },
+    { mirror: true, arm: true },
   );
   add(
     "HandL",
-    inArm(U(0.015, ell([0, -0.622, 0.006], [0.036, 0.05, 0.046]), rbox([0.004, -0.64, 0.008], [0.014, 0.012, 0.026], 0.02), ell([-0.006, -0.61, 0.05], [0.018, 0.03, 0.016]))),
+    B.hands === "open"
+      ? // open hand: palm toward the body, fingers together and a little curled, thumb at the front
+        U(0.014, ell([0.0, -0.612, 0.004], [0.017, 0.044, 0.04]), cone([-0.001, -0.645, 0.0], [-0.016, -0.728, -0.002], 0.015, 0.01, [0.6, 1, 1.9]), cone([-0.002, -0.592, 0.032], [-0.013, -0.658, 0.05], 0.013, 0.009))
+      : U(0.015, ell([0, -0.622, 0.006], [0.036, 0.05, 0.046]), rbox([0.004, -0.64, 0.008], [0.014, 0.012, 0.026], 0.02), ell([-0.006, -0.61, 0.05], [0.018, 0.03, 0.016])),
     W.hand,
-    { mirror: true, h: 0.006 },
+    { mirror: true, arm: true, h: 0.006, about: [0, -(UPPER_ARM + FOREARM), 0] },
   );
 
   // Hips and legs
-  add("GluteL", ell([0.085, 0.935, -0.065], [0.097, 0.11, 0.088]), W.glute, { mirror: true });
+  add("GluteL", ell([0.085, 0.935, -0.065], [0.097, 0.11, 0.088]), W.glute, { mirror: true, leg: true, about: [0.06, 0.935, -0.03] });
   add(
     "LegL",
     U(
@@ -326,7 +426,7 @@ function parts() {
       ell([0.1, 0.5, 0.045], [0.034, 0.04, 0.024]),
     ),
     W.legCore,
-    { mirror: true, h: 0.009 },
+    { mirror: true, h: 0.009, leg: true, about: [0.1, 0, 0] },
   );
   add(
     "QuadL",
@@ -337,9 +437,9 @@ function parts() {
       ell([0.066, 0.59, 0.04], [0.044, 0.075, 0.05]),
     ),
     W.thigh,
-    { mirror: true },
+    { mirror: true, leg: true, about: [0.1, 0, 0] },
   );
-  add("HamstringL", ell([0.1, 0.69, -0.064], [0.075, 0.18, 0.065]), W.thigh, { mirror: true });
+  add("HamstringL", ell([0.1, 0.69, -0.064], [0.075, 0.18, 0.065]), W.thigh, { mirror: true, leg: true, about: [0.1, 0, 0] });
   add(
     "CalfL",
     U(
@@ -349,27 +449,75 @@ function parts() {
       cone([0.1, 0.3, -0.036], [0.1, 0.13, -0.03], 0.045, 0.03),
     ),
     W.calf,
-    { mirror: true },
+    { mirror: true, leg: true, about: [0.1, 0, -0.02] },
   );
+  const H = B.heels ?? 0;
   add(
     "FootL",
-    aboveFloor(
-      U(
-        0.03,
-        cone([0.1, 0.045, -0.05], [0.106, 0.032, 0.1], 0.045, 0.036, [1.15, 1, 1]),
-        ell([0.108, 0.03, 0.135], [0.052, 0.034, 0.06]),
-        cone([0.1, 0.09, -0.012], [0.103, 0.05, 0.05], 0.04, 0.036),
-      ),
-    ),
+    H
+      ? // in heels: the ball of the foot and the toes on the floor (y = −H here; the whole figure is raised by H), a thin heel under the ankle
+        ((f) => (x, y, z) => Math.max(f(x, y, z), -y - H))(
+          U(
+            0.022,
+            cone([0.1, 0.06, -0.035], [0.105, 0.028 - H, 0.085], 0.04, 0.033, [1.1, 1, 1]),
+            ell([0.107, 0.022 - H, 0.118], [0.046, 0.026, 0.05]),
+            cone([0.1, 0.09, -0.012], [0.102, 0.03, 0.02], 0.038, 0.034),
+            cone([0.1, 0.03, -0.06], [0.1, 0.004 - H, -0.066], 0.014, 0.007),
+          ),
+        )
+      : aboveFloor(
+          U(
+            0.03,
+            cone([0.1, 0.045, -0.05], [0.106, 0.032, 0.1], 0.045, 0.036, [1.15, 1, 1]),
+            ell([0.108, 0.03, 0.135], [0.052, 0.034, 0.06]),
+            cone([0.1, 0.09, -0.012], [0.103, 0.05, 0.05], 0.04, 0.036),
+          ),
+        ),
     W.foot,
-    { mirror: true },
+    { mirror: true, leg: true, about: [0.1, -H, -0.012] },
   );
+
+  // Stage wear: its own parts, in the "Garment" material, wrapped round the finished body shapes
+  const lower = sym(U(0.02, F.Pelvis, F.GluteL, F.LegL, F.QuadL, F.HamstringL));
+  const smax = (a, b, k) => -smin(-a, -b, k);
+  const band = (f, top, bottom) => (x, y, z) => smax(smax(f(x, y, z), y - top, 0.008), bottom - y, 0.008);
+  const shortsW = (x, y) => { const up = ss(0.98, 0.86, y); return [["Hips", 1 - up], ["UpperLeg" + side(x), up]]; };
+  const dx = B.legDx ?? 0;
+  if (B.wear === "boardshorts") {
+    // loose, to just above the knee: a straight tube round each thigh, joined to the hips
+    const tube = sym(cone([0.106 + dx, 0.93, -0.004], [0.108 + dx, 0.53, 0.002], 0.106, 0.094));
+    add("Shorts", band(U(0.03, (x, y, z) => lower(x, y, z) - 0.012, tube), 1.04, 0.565), shortsW, { material: "Garment", h: 0.008 });
+  } else if (B.wear === "classic") {
+    add("Shorts", band((x, y, z) => lower(x, y, z) - 0.006, 0.995, 0.795), shortsW, { material: "Garment", h: 0.007 });
+  } else if (B.wear === "twopiece") {
+    // top: a triangle of cloth over each side of the chest, a soft cup under it, and a band round the ribs
+    const cs = G.chest.s?.[0] ?? 1;
+    const chestSurf = sym(U(0.02, F.Torso, F.PecL, F.LatL));
+    const bu = B.bust ?? 1;
+    const cups = onChest(sym(ell([0.088, 1.326 + 0.012 * (bu - 1), 0.08 + 0.03 * (bu - 1)], [0.06 * bu, 0.054 * bu, 0.05 * bu])));
+    // the cloth lies over the cups and is cut wider for a larger bust, so it covers them
+    const bustSurf = U(0.015, chestSurf, cups), wide = 1 + 1.2 * (bu - 1);
+    const tri = (x, y, z) => {
+      const ax = Math.abs(x);
+      return smax(smax(bustSurf(x, y, z) - 0.006, 1.272 - y, 0.006), Math.max((Math.abs(ax - 0.088 * cs) - (0.07 * wide * cs * (1.44 - y)) / 0.168) * 0.9, 0.03 - z), 0.006);
+    };
+    const strap = (x, y, z) => Math.max(chestSurf(x, y, z) - 0.006, Math.abs(y - 1.274) - 0.008);
+    add("Top", U(0.012, tri, cups, strap), () => [["Chest", 1]], { material: "Garment", h: 0.006 });
+    const hips = sym(U(0.02, F.Pelvis, F.GluteL));
+    // the cloth bridges the cleft between the glutes instead of following it
+    const seat = (x, y, z) => smin(hips(x, y, z), ell([0, 0.9, -0.062], [0.07, 0.1, 0.07])(x, y, z), 0.03);
+    // high-cut: a V front and back, a narrow strap over each hip
+    const brief = (x, y, z) => Math.max(seat(x, y, z) - 0.005, y - 1.0, (0.83 + 0.92 * Math.abs(x) - y) * 0.73);
+    const briefW = (x, y, z) => { const t = ss(0.97, 0.84, y) * 0.6 * ss(0.0, -0.05, z); return [["Hips", 1 - t], ["UpperLeg" + side(x), t]]; };
+    add("Bottoms", brief, briefW, { material: "Garment", h: 0.006 });
+  }
   return P;
 }
 
 // ───────────────────────────── skeleton ─────────────────────────────
 // [name, parent, bind position]. Left-side bones are mirrored to make the right.
 function boneTable() {
+  const dx = B.legDx ?? 0, up = B.heels ?? 0; // in heels the whole figure stands higher
   const left = [
     ["LatL", "Chest", [0.07, 1.08, -0.07]],
     ["ShoulderL", "Chest", [0.045, 1.47, -0.005]],
@@ -377,9 +525,9 @@ function boneTable() {
     ["UpperArmTwistL", "UpperArmL", fromArm(0, -0.1, 0)],
     ["ForeArmL", "UpperArmTwistL", fromArm(0, -UPPER_ARM, 0)],
     ["HandL", "ForeArmL", fromArm(0, -(UPPER_ARM + FOREARM), 0)],
-    ["UpperLegL", "Hips", HIP],
-    ["LowerLegL", "UpperLegL", KNEE],
-    ["FootL", "LowerLegL", ANKLE],
+    ["UpperLegL", "Hips", [HIP[0] + dx, HIP[1], HIP[2]]],
+    ["LowerLegL", "UpperLegL", [KNEE[0] + dx, KNEE[1], KNEE[2]]],
+    ["FootL", "LowerLegL", [ANKLE[0] + dx, ANKLE[1], ANKLE[2]]],
   ];
   const centre = [
     ["Hips", null, [0, 0.96, 0]],
@@ -389,7 +537,7 @@ function boneTable() {
     ["Head", "Neck", [0, 1.6, -0.008]],
   ];
   const toR = (n) => (n && /L$/.test(n) ? n.slice(0, -1) + "R" : n);
-  return [...centre, ...left, ...left.map(([n, p, pos]) => [toR(n), toR(p), [-pos[0], pos[1], pos[2]]])];
+  return [...centre, ...left, ...left.map(([n, p, pos]) => [toR(n), toR(p), [-pos[0], pos[1], pos[2]]])].map(([n, p, pos]) => [n, p, [pos[0], pos[1] + up, pos[2]]]);
 }
 
 // ───────────────────────────── poses ─────────────────────────────
@@ -410,6 +558,26 @@ const POSES = {
   // (toes down); the right leg bends a little so both feet stay on the floor.
   FrontDoubleBicepsIFBB: { spine: -3, chest: -6, neck: 5, head: 4, clavicle: 10, arm: [90, 2], armTwist: 90, elbow: 113, wrist: 40, lat: 8, legOut: 4, legTurn: 9, knee: 0,
     lead: { out: 13, fwd: 17, turn: 24, knee: 6, footPitch: 6 } },
+  // Men's physique front pose: the figure's left hand resting on the hip (elbow out to the side and a little back), the
+  // left leg moved slightly to the side, the right arm hanging a little away from the body with an open hand.
+  // right = the right arm's own angles where they differ from the left's.
+  MensPhysiqueFront: { spine: -2, chest: -5, neck: 3, head: 3, clavicle: 4, arm: [40, -12], armTwist: -75, elbow: 85, wrist: 10, lat: 9, legOut: 3, legTurn: 8, knee: 0,
+    right: { clavicle: 2, arm: [22, 2], armTwist: -20, elbow: 14, wrist: 6 },
+    lead: { out: 12, fwd: 3, turn: 20, knee: 2, footPitch: 0 } },
+  // Men's physique back pose (the figure still faces +Z: look at it from behind): the same arms with the lats spread
+  // wider, the left leg moved slightly back and to the side, resting on its toes.
+  MensPhysiqueBack: { spine: -2, chest: -4, neck: 2, head: 2, clavicle: 5, arm: [42, -8], armTwist: -75, elbow: 85, wrist: 10, lat: 13, legOut: 3, legTurn: 8, knee: 0,
+    right: { clavicle: 3, arm: [24, 0], armTwist: -20, elbow: 14, wrist: 6 },
+    lead: { out: 11, fwd: -5, turn: 16, knee: 11, footPitch: 17 } },
+  // Bikini front pose: the figure's left hand resting on the hip, the left leg moved slightly to the side with the knee
+  // straight, the right arm hanging a little away from the body with an open hand; chest out, shoulders back.
+  BikiniFront: { spine: -3, chest: -6, neck: 4, head: 3, clavicle: 2, arm: [41, -14], armTwist: -75, elbow: 86, wrist: 12, lat: 3, legOut: 2, legTurn: 6, knee: 0,
+    right: { clavicle: 1, arm: [19, -2], armTwist: -20, elbow: 12, wrist: 8 },
+    lead: { out: 11, fwd: 3, turn: 18, knee: 0, footPitch: 0 } },
+  // Bikini back stance (shown from behind): the same hand on the hip and leg to the side, the lower back a little arched
+  BikiniBack: { spine: -8, chest: -3, neck: 2, head: 2, clavicle: 2, arm: [41, -14], armTwist: -75, elbow: 86, wrist: 12, lat: 3, legOut: 2, legTurn: 6, knee: 0,
+    right: { clavicle: 1, arm: [19, -2], armTwist: -20, elbow: 12, wrist: 8 },
+    lead: { out: 12, fwd: 0, turn: 14, knee: 0, footPitch: 0 } },
 };
 
 const qAxis = (axis, deg) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis).normalize(), deg * RAD);
@@ -425,16 +593,21 @@ function solvePose(p, table) {
   q.Neck = qAxis(X, p.neck);
   q.Head = qAxis(X, p.head);
   q.LatL = qAxis(Z, -p.lat);
-  q.ShoulderL = qAxis(Z, p.clavicle);
-  // upper arm: swing the bind direction onto the wanted direction, in world space
-  const [a, f] = p.arm;
-  const want = new THREE.Vector3(Math.sin(a * RAD) * Math.cos(f * RAD), -Math.cos(a * RAD) * Math.cos(f * RAD), Math.sin(f * RAD));
-  const swingWorld = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...ARM_DIR), want);
-  const parentWorld = q.Spine.clone().multiply(q.Chest).multiply(q.ShoulderL);
-  q.UpperArmL = parentWorld.clone().invert().multiply(swingWorld);
-  q.UpperArmTwistL = qAxis(ARM_DIR, -p.armTwist);
-  q.ForeArmL = qAxis(ARM_OUT, -p.elbow);
-  q.HandL = qAxis(ARM_OUT, -p.wrist);
+  /** One arm's joints from a pose's angles, written as the left arm. */
+  const armOf = (s) => {
+    const o = { ShoulderL: qAxis(Z, s.clavicle) };
+    // upper arm: swing the bind direction onto the wanted direction, in world space
+    const [a, f] = s.arm;
+    const want = new THREE.Vector3(Math.sin(a * RAD) * Math.cos(f * RAD), -Math.cos(a * RAD) * Math.cos(f * RAD), Math.sin(f * RAD));
+    const swingWorld = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...ARM_DIR), want);
+    const parentWorld = q.Spine.clone().multiply(q.Chest).multiply(o.ShoulderL);
+    o.UpperArmL = parentWorld.clone().invert().multiply(swingWorld);
+    o.UpperArmTwistL = qAxis(ARM_DIR, -s.armTwist);
+    o.ForeArmL = qAxis(ARM_OUT, -s.elbow);
+    o.HandL = qAxis(ARM_OUT, -s.wrist);
+    return o;
+  };
+  Object.assign(q, armOf(p));
   // leg: turn out about its own length, then move sideways; the foot stays flat on the floor
   q.UpperLegL = qAxis(Z, p.legOut).multiply(qAxis(Y, p.legTurn));
   q.LowerLegL = qAxis(X, p.knee);
@@ -442,6 +615,7 @@ function solvePose(p, table) {
   q.FootL = shinWorld.clone().invert().multiply(qAxis(Y, p.legTurn + 2));
   // mirror: a rotation (x, y, z, w) reflected in the body's mid-plane is (x, −y, −z, w)
   for (const name of Object.keys(q)) if (/L$/.test(name)) { const l = q[name]; q[name.slice(0, -1) + "R"] = new THREE.Quaternion(l.x, -l.y, -l.z, l.w); }
+  if (p.right) for (const [name, l] of Object.entries(armOf({ ...p, ...p.right }))) q[name.slice(0, -1) + "R"] = new THREE.Quaternion(l.x, -l.y, -l.z, l.w);
   // hips height: where does the ankle end up?
   const pos = Object.fromEntries(table.map(([n, , at]) => [n, new THREE.Vector3(...at)]));
   const thighBind = pos.LowerLegL.clone().sub(pos.UpperLegL), shinBind = pos.FootL.clone().sub(pos.LowerLegL);
@@ -476,7 +650,7 @@ function solvePose(p, table) {
 }
 
 // ───────────────────────────── meshing (surface nets) ─────────────────────────────
-const SCAN = { min: [-0.78, -0.03, -0.27], max: [0.78, 1.86, 0.3], step: 0.016 };
+const SCAN = { min: [-0.78, -0.11, -0.27], max: [0.78, 1.86, 0.3], step: 0.016 };
 
 function polygonize(sdf, h) {
   // where is the shape?
@@ -571,13 +745,13 @@ function polygonize(sdf, h) {
 // ───────────────────────────── assembly ─────────────────────────────
 const BONE = (n) => "Bone" + n;
 
-function toGeometry(m, weightsOf, boneIndex, mirrored) {
+function toGeometry(m, weightsOf, boneIndex, mirrored, up = 0) {
   const count = m.pos.length / 3;
   const P = new Float32Array(count * 3), N = new Float32Array(count * 3), SI = new Uint16Array(count * 4), SW = new Float32Array(count * 4);
   const sx = mirrored ? -1 : 1;
   for (let i = 0; i < count; i++) {
     const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2];
-    P[i * 3] = sx * x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+    P[i * 3] = sx * x; P[i * 3 + 1] = y + up; P[i * 3 + 2] = z;
     N[i * 3] = sx * m.nrm[i * 3]; N[i * 3 + 1] = m.nrm[i * 3 + 1]; N[i * 3 + 2] = m.nrm[i * 3 + 2];
     let w = weightsOf(x, y, z).filter(([, wt]) => wt > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const total = w.reduce((s, [, wt]) => s + wt, 0);
@@ -600,8 +774,12 @@ function toGeometry(m, weightsOf, boneIndex, mirrored) {
   return g;
 }
 
-export async function buildFigure() {
+export async function buildFigure(build = "bodybuilding") {
   const t0 = performance.now();
+  B = BUILDS[build];
+  if (!B) throw new Error(`no build "${build}" (have: ${Object.keys(BUILDS).join(", ")})`);
+  SHOULDER[0] = SHOULDER_X * (B.chest?.[0] ?? 1);
+  const up = B.heels ?? 0;
   const root = new THREE.Group();
   root.name = "Figure";
 
@@ -626,8 +804,9 @@ export async function buildFigure() {
   const report = [];
   let triangles = 0;
   const bounds = new THREE.Box3();
-  const addMesh = (name, geometry) => {
-    const mesh = new THREE.SkinnedMesh(geometry, material);
+  const garment = new THREE.MeshStandardMaterial({ name: "Garment", color: 0x34343a, roughness: 0.85, metalness: 0 });
+  const addMesh = (name, geometry, mat) => {
+    const mesh = new THREE.SkinnedMesh(geometry, mat === "Garment" ? garment : material);
     mesh.name = name;
     root.add(mesh);
     mesh.bind(skeleton, new THREE.Matrix4());
@@ -641,14 +820,14 @@ export async function buildFigure() {
     const m = polygonize(part.shape, part.h);
     if (part.mirror) {
       const base = part.name.slice(0, -1);
-      addMesh(base + "L", toGeometry(m, part.weights, boneIndex, false));
-      addMesh(base + "R", toGeometry(m, part.weights, boneIndex, true));
-    } else addMesh(part.name, toGeometry(m, part.weights, boneIndex, false));
+      addMesh(base + "L", toGeometry(m, part.weights, boneIndex, false, up), part.material);
+      addMesh(base + "R", toGeometry(m, part.weights, boneIndex, true, up), part.material);
+    } else addMesh(part.name, toGeometry(m, part.weights, boneIndex, false, up), part.material);
   }
 
   // clips: one held pose each
   const clips = [];
-  for (const [name, spec] of Object.entries(POSES)) {
+  for (const [name, spec] of Object.entries(POSES).filter(([n]) => B.clips.includes(n))) {
     const { q, hipsY } = solvePose(spec, table);
     const tracks = [];
     for (const [bn] of table) {
@@ -677,5 +856,5 @@ export async function buildFigure() {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   console.log(`built in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  return { base64: btoa(bin), triangles, parts: report, bones: boneList.map((b) => b.name), bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() } };
+  return { file: B.file, base64: btoa(bin), triangles, parts: report, bones: boneList.map((b) => b.name), bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() } };
 }
