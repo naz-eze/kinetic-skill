@@ -17,7 +17,7 @@ the bodybuilder resized (trunk sections, single parts), plus hands, heels and st
 | figure-womens-bodybuilding.glb | Women's Bodybuilding | Top, Bottoms; barefoot | fists | Relaxed, FrontDoubleBiceps |
 | figure-womens-physique.glb | Women's Physique | Top, Bottoms; barefoot | open | Relaxed, FrontDoubleBiceps |
 | figure-womens-figure.glb | Figure (IFBB: Body Fitness; also Fitness) | Top, Bottoms; heels | open | Relaxed |
-| figure-wellness.glb | Wellness | Top, Bottoms; heels | open | Relaxed |
+| figure-wellness.glb | Wellness | Top, Bottoms; heels | open | Relaxed, BikiniFront, BikiniBack |
 | figure-bikini.glb | Bikini | Top, Bottoms; heels | open | Relaxed, BikiniFront, BikiniBack |
 
 - Stage wear is its own part ("Shorts", or "Top" and "Bottoms") in a second material, "Garment"

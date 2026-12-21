@@ -236,10 +236,10 @@ export const BUILDS = {
       Glute: [0.93, 1, 0.8], Leg: 0.82, Quad: 0.6, Hamstring: 0.7, Calf: 0.64, Foot: 0.86 },
   },
   wellness: {
-    ...WOMAN, file: "figure-wellness", heels: 0.075, clips: ["Relaxed"],
-    chest: [0.83, 0.85], waist: [0.78, 0.82], pelvis: [1.02, 1.0],
-    m: { Head: [0.94, 0.94, 0.94], Neck: 0.78, Traps: 0.6, Teres: 0.7, Deltoid: 0.7, Pec: [0.9, 0.9, 0.5], Lat: 0.7, Abs: [1, 1, 0.85], LowerBack: 0.75, Arm: 0.7, Biceps: 0.6, Triceps: 0.62, Forearm: 0.64, Hand: [0.84, 0.84, 0.84],
-      Glute: [1.05, 1.03, 1.06], Leg: 0.98, Quad: 0.94, Hamstring: 1.0, Calf: 0.82, Foot: 0.86 },
+    ...WOMAN, file: "figure-wellness", heels: 0.075, bust: 1.3, clips: ["Relaxed", "BikiniFront", "BikiniBack"],
+    chest: [0.79, 0.81], waist: [0.75, 0.79], pelvis: [1.02, 1.0],
+    m: { Head: [0.94, 0.94, 0.94], Neck: 0.73, Traps: 0.5, Teres: 0.52, Deltoid: 0.6, Pec: [0.88, 0.88, 0.4], Lat: 0.55, Abs: [0.9, 1, 0.62], Obliques: 0.92, LowerBack: 0.58, Arm: 0.67, Biceps: 0.5, Triceps: 0.52, Forearm: 0.56, Hand: [0.84, 0.84, 0.84],
+      Glute: [1.05, 1.03, 1.04], Leg: 0.96, Quad: 0.86, Hamstring: 0.94, Calf: 0.76, Foot: 0.86 },
   },
   "womens-figure": {
     ...WOMAN, file: "figure-womens-figure", heels: 0.075, clips: ["Relaxed"],
