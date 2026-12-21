@@ -220,13 +220,13 @@ export const BUILDS = {
   bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB"] },
   "mens-physique": {
     file: "figure-mens-physique", hands: "open", wear: "boardshorts", hipCurve: true, clips: ["Relaxed", "MensPhysiqueFront", "MensPhysiqueBack"],
-    chest: [0.95, 0.92], waist: [0.87, 0.89], pelvis: [0.93, 0.95],
-    m: { Neck: 0.9, Traps: [0.7, 0.72, 0.6], Teres: 0.8, Deltoid: 0.86, Pec: [0.97, 0.95, 0.72], Lat: 0.88, Abs: [0.95, 1, 0.76], LowerBack: 0.85, Arm: 0.92, Biceps: 0.82, Triceps: 0.8, Forearm: 0.86,
+    chest: [0.96, 0.92], waist: [0.82, 0.86], pelvis: [0.92, 0.94],
+    m: { Neck: 0.9, Traps: [0.7, 0.72, 0.6], Teres: 0.85, Deltoid: 0.92, Pec: [0.97, 0.95, 0.74], Lat: 0.96, Abs: [0.95, 1, 0.76], LowerBack: 0.85, Arm: 0.92, Biceps: 0.82, Triceps: 0.8, Forearm: 0.86,
       Glute: [0.88, 0.94, 0.7], Leg: 0.9, Quad: 0.8, Hamstring: 0.82, Calf: 0.86 },
   },
   "classic-physique": {
     file: "figure-classic-physique", wear: "classic", hipCurve: true, clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB"],
-    chest: [0.98, 0.96], waist: [0.88, 0.91], pelvis: [0.95, 0.96],
+    chest: [0.99, 0.96], waist: [0.83, 0.87], pelvis: [0.94, 0.95],
     m: { Neck: 0.95, Traps: 0.88, Deltoid: 0.96, Pec: [1, 1, 0.94], Arm: 0.96, Biceps: 0.94, Triceps: 0.93, Forearm: 0.94, Glute: 0.94, Leg: 0.95, Quad: 0.93, Hamstring: 0.93, Calf: 0.94 },
   },
   bikini: {
@@ -486,7 +486,7 @@ function parts() {
   if (B.wear === "boardshorts") {
     // loose, to just above the knee: a straight tube round each thigh, joined to the hips
     const tube = sym(cone([0.106 + dx, 0.93, -0.004], [0.108 + dx, 0.53, 0.002], 0.106, 0.094));
-    add("Shorts", band(U(0.03, (x, y, z) => lower(x, y, z) - 0.012, tube), 1.04, 0.565), shortsW, { material: "Garment", h: 0.008 });
+    add("Shorts", band(U(0.03, (x, y, z) => lower(x, y, z) - 0.012, tube, ell([0, 0.86, -0.03], [0.09, 0.15, 0.085])), 1.04, 0.565), shortsW, { material: "Garment", h: 0.008 });
   } else if (B.wear === "classic") {
     add("Shorts", band((x, y, z) => lower(x, y, z) - 0.006, 0.995, 0.795), shortsW, { material: "Garment", h: 0.007 });
   } else if (B.wear === "twopiece") {
