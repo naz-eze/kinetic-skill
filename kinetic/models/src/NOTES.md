@@ -40,7 +40,9 @@ the bodybuilder resized (trunk sections, single parts), plus hands, heels and st
   are not made yet: add them to `POSES` and to the build's `clips`.
 - Under the board shorts the quads, hamstrings and glutes are still there as parts, hidden. In a
   wide stance they may show through; widen the shorts in `parts()` if so.
-- Proportions were set by eye against the bodybuilder, not from measurements.
+- Proportions are not from measurements. The women's builds were sized against stage photos of
+  each division (the comparison photos at julielohre.com/difference-between-physique-divisions);
+  men's physique and classic physique were set by eye against the bodybuilder.
 
 ## Regenerate
 
