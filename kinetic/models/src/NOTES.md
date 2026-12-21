@@ -11,8 +11,8 @@ the bodybuilder resized (trunk sections, single parts), plus hands, heels and st
 
 | File | Division | Wear | Hands | Clips |
 |------|----------|------|-------|-------|
-| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB |
-| figure-classic-physique.glb | Classic Physique (IFBB: Classic Bodybuilding) | Shorts (short, tight) | fists | the same three |
+| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB, FrontLatSpread |
+| figure-classic-physique.glb | Classic Physique (IFBB: Classic Bodybuilding) | Shorts (short, tight) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB |
 | figure-mens-physique.glb | Men's Physique | Shorts (board shorts to above the knee) | open | Relaxed, MensPhysiqueFront, MensPhysiqueBack |
 | figure-womens-bodybuilding.glb | Women's Bodybuilding | Top, Bottoms; barefoot | fists | Relaxed, FrontDoubleBiceps |
 | figure-womens-physique.glb | Women's Physique | Top, Bottoms; barefoot | open | Relaxed, FrontDoubleBiceps |
@@ -108,6 +108,13 @@ knee, wrist and ankle; muscles mostly ride one bone and overlap at the joints.
   out, foot pitched slightly onto its front; the right knee bends a little so both feet stay on the
   floor. Set with `lead: { out, fwd, turn, knee, footPitch }` in `POSES`; the only pose that is not
   mirrored.
+- "FrontLatSpread": the IFBB stance ("legs and feet in-line and up to 15 cm apart", fists "against
+  ... the lower waist or obliques"): legs straight under the hips, fists on the sides of the waist,
+  elbows out to the sides and a little forward, chest lifted. The lats are made 1.25 times wider
+  outward from their inner edge (`latWide` in `POSES`, a scale track on BoneLatL/R) and flared
+  only 6°, so they stay joined to the torso and widen it into a V. Swinging them out 26° instead
+  left each lat hanging free between arm and torso, and it read as a second pair of arms.
+  Bodybuilding build only; every clip of that build carries the lat scale track so clips blend.
 
 Blend with an AnimationMixer (both actions playing, weights k and 1 − k, `mixer.setTime(0)`), or
 read the quaternions out of the clips and slerp per bone.

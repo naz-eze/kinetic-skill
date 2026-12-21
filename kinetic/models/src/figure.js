@@ -217,7 +217,7 @@ const W = {
 //   clips                  which of POSES to bake in
 const WOMAN = { hands: "open", wear: "twopiece", hair: true, legDx: 0.008, hipCurve: true };
 export const BUILDS = {
-  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB"] },
+  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB", "FrontLatSpread"] },
   "mens-physique": {
     file: "figure-mens-physique", hands: "open", wear: "boardshorts", hipCurve: true, clips: ["Relaxed", "MensPhysiqueFront", "MensPhysiqueBack"],
     chest: [0.96, 0.92], waist: [0.82, 0.86], pelvis: [0.92, 0.94],
@@ -548,6 +548,7 @@ function boneTable() {
 //   armTwist               upper arm turned outward about its own length (90 = biceps on top when the arm is level)
 //   elbow, wrist           bend (toward the biceps side)
 //   lat                    lat flared outward
+//   latWide                lat made wider, outward from its inner edge (1 = unchanged); it stays joined to the torso
 //   legOut, legTurn        thigh moved sideways; whole leg turned outward (toes out)
 //   knee                   bend
 const POSES = {
@@ -558,6 +559,9 @@ const POSES = {
   // (toes down); the right leg bends a little so both feet stay on the floor.
   FrontDoubleBicepsIFBB: { spine: -3, chest: -6, neck: 5, head: 4, clavicle: 10, arm: [90, 2], armTwist: 90, elbow: 113, wrist: 40, lat: 8, legOut: 4, legTurn: 9, knee: 0,
     lead: { out: 13, fwd: 17, turn: 24, knee: 6, footPitch: 6 } },
+  // IFBB wording: "legs and feet in-line and up to 15 cm apart", "open hands, or clenched fists, against, or gripping,
+  // the lower waist or obliques", lats expanded. Fists on the waist, elbows out to the sides and a little forward.
+  FrontLatSpread: { spine: -2, chest: -6, neck: 4, head: 3, clavicle: 6, arm: [46, 8], armTwist: -84, elbow: 90, wrist: 14, lat: 6, latWide: 1.25, legOut: 0, legTurn: 7, knee: 0 },
   // Men's physique front pose: the figure's left hand resting on the hip (elbow out to the side and a little back), the
   // left leg moved slightly to the side, the right arm hanging a little away from the body with an open hand.
   // right = the right arm's own angles where they differ from the left's.
@@ -827,6 +831,7 @@ export async function buildFigure(build = "bodybuilding") {
 
   // clips: one held pose each
   const clips = [];
+  const wideLats = B.clips.some((n) => POSES[n].latWide);
   for (const [name, spec] of Object.entries(POSES).filter(([n]) => B.clips.includes(n))) {
     const { q, hipsY } = solvePose(spec, table);
     const tracks = [];
@@ -834,6 +839,8 @@ export async function buildFigure(build = "bodybuilding") {
       const r = q[bn] ?? new THREE.Quaternion();
       tracks.push(new THREE.QuaternionKeyframeTrack(`${BONE(bn)}.quaternion`, [0, 1], [r.x, r.y, r.z, r.w, r.x, r.y, r.z, r.w]));
     }
+    // lat width: only in builds where a pose asks for it (every clip of that build then carries the track, so clips blend)
+    if (wideLats) for (const bn of ["LatL", "LatR"]) { const w = spec.latWide ?? 1; tracks.push(new THREE.VectorKeyframeTrack(`${BONE(bn)}.scale`, [0, 1], [w, 1, 1, w, 1, 1])); }
     const hp = bones.get("Hips").position;
     tracks.push(new THREE.VectorKeyframeTrack(`${BONE("Hips")}.position`, [0, 1], [hp.x, hipsY, hp.z, hp.x, hipsY, hp.z]));
     clips.push(new THREE.AnimationClip(name, 1, tracks));
