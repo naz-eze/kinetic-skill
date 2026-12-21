@@ -405,6 +405,11 @@ function boneTable() {
 const POSES = {
   Relaxed: { spine: -1, chest: -2, neck: 1, head: 2, clavicle: 0, arm: [17, 3], armTwist: -25, elbow: 20, wrist: 8, lat: 4, legOut: 3, legTurn: 7, knee: 0 },
   FrontDoubleBiceps: { spine: -3, chest: -6, neck: 5, head: 4, clavicle: 10, arm: [93, 2], armTwist: 90, elbow: 113, wrist: 40, lat: 8, legOut: 7, legTurn: 11, knee: 0 },
+  // IFBB wording: "one leg 40-50 cm forward and to the side", arms raised "to shoulder level".
+  // lead = the figure's left leg, set apart from the mirrored stance: thigh out and forward, toes turned out, foot pitched
+  // (toes down); the right leg bends a little so both feet stay on the floor.
+  FrontDoubleBicepsIFBB: { spine: -3, chest: -6, neck: 5, head: 4, clavicle: 10, arm: [90, 2], armTwist: 90, elbow: 113, wrist: 40, lat: 8, legOut: 4, legTurn: 9, knee: 0,
+    lead: { out: 13, fwd: 17, turn: 24, knee: 6, footPitch: 6 } },
 };
 
 const qAxis = (axis, deg) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis).normalize(), deg * RAD);
@@ -439,8 +444,33 @@ function solvePose(p, table) {
   for (const name of Object.keys(q)) if (/L$/.test(name)) { const l = q[name]; q[name.slice(0, -1) + "R"] = new THREE.Quaternion(l.x, -l.y, -l.z, l.w); }
   // hips height: where does the ankle end up?
   const pos = Object.fromEntries(table.map(([n, , at]) => [n, new THREE.Vector3(...at)]));
-  const thigh = pos.LowerLegL.clone().sub(pos.UpperLegL).applyQuaternion(q.UpperLegL);
-  const shin = pos.FootL.clone().sub(pos.LowerLegL).applyQuaternion(shinWorld);
+  const thighBind = pos.LowerLegL.clone().sub(pos.UpperLegL), shinBind = pos.FootL.clone().sub(pos.LowerLegL);
+  if (p.lead) {
+    // one leg set apart (the left): the hips come down until its foot is on the floor, and the other knee bends to match
+    const L = p.lead;
+    q.UpperLegL = qAxis(Z, L.out).multiply(qAxis(X, -L.fwd)).multiply(qAxis(Y, L.turn));
+    q.LowerLegL = qAxis(X, L.knee ?? 0);
+    const leadShin = q.UpperLegL.clone().multiply(q.LowerLegL);
+    q.FootL = leadShin.clone().invert().multiply(qAxis(Y, L.turn + 2)).multiply(qAxis(X, L.footPitch ?? 0));
+    const leadAnkleY = pos.UpperLegL.y + thighBind.clone().applyQuaternion(q.UpperLegL).y + shinBind.clone().applyQuaternion(leadShin).y;
+    const lift = 0.15 * Math.sin((L.footPitch ?? 0) * RAD); // the ankle rises when the foot pitches onto its front
+    const hipsY = pos.Hips.y + (pos.FootL.y + lift - leadAnkleY);
+    // support leg: thigh forward by a, knee bent by a + b, so the ankle stays under the hip at the new height
+    const T = thighBind.length(), S = shinBind.length();
+    const drop = (pos.UpperLegL.y + hipsY - pos.Hips.y - pos.FootL.y) / Math.cos(p.legOut * RAD);
+    let lo = 0, hi = 60 * RAD;
+    const reach = (a) => T * Math.cos(a) + S * Math.cos(Math.asin(Math.min(1, (T * Math.sin(a)) / S)));
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (reach(mid) > drop) lo = mid; else hi = mid; }
+    const a = lo / RAD, b = Math.asin(Math.min(1, (T * Math.sin(lo)) / S)) / RAD;
+    const upper = qAxis(Z, p.legOut).multiply(qAxis(X, -a)).multiply(qAxis(Y, p.legTurn));
+    const lower = qAxis(X, a + b);
+    const foot = upper.clone().multiply(lower).invert().multiply(qAxis(Y, p.legTurn + 2));
+    const mirror = (l) => new THREE.Quaternion(l.x, -l.y, -l.z, l.w);
+    q.UpperLegR = mirror(upper); q.LowerLegR = mirror(lower); q.FootR = mirror(foot);
+    return { q, hipsY };
+  }
+  const thigh = thighBind.clone().applyQuaternion(q.UpperLegL);
+  const shin = shinBind.clone().applyQuaternion(shinWorld);
   const ankleY = pos.UpperLegL.y + thigh.y + shin.y;
   return { q, hipsY: pos.Hips.y + (pos.FootL.y - ankleY) };
 }

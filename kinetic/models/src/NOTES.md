@@ -17,7 +17,7 @@ Everything to tune is in `figure.js`:
 - `parts()`: each muscle group's shape (ellipsoids, rounded boxes, tapered capsules, merged) and
   its mesh cell size. `DETAIL` scales every cell size (higher = fewer triangles).
 - `W`: skin weights per part, as a function of bind-pose position.
-- `boneTable()`: joints. `POSES`: the two poses, as joint angles in degrees (commented there).
+- `boneTable()`: joints. `POSES`: the poses, as joint angles in degrees (commented there).
   The generator prints where each pose puts the shoulder, elbow, wrist and ankle.
 
 ## Conventions
@@ -60,6 +60,11 @@ knee, wrist and ankle; muscles mostly ride one bone and overlap at the joints.
 - "FrontDoubleBiceps": feet shoulder width (ankles 0.40 m apart), toes out about 12°; upper arms
   3° above level; elbows bent to about 67° between upper arm and forearm; wrists curled in 40°;
   fists beside the head at crown height; collarbones raised, chest lifted, lats flared.
+- "FrontDoubleBicepsIFBB": the same arms with the upper arms level, and the IFBB stance ("one leg
+  40-50 cm forward and to the side"): the figure's left leg is out 13° and forward 17°, toes turned
+  out, foot pitched slightly onto its front; the right knee bends a little so both feet stay on the
+  floor. Set with `lead: { out, fwd, turn, knee, footPitch }` in `POSES`; the only pose that is not
+  mirrored.
 
 Blend with an AnimationMixer (both actions playing, weights k and 1 − k, `mixer.setTime(0)`), or
 read the quaternions out of the clips and slerp per bone.
