@@ -16,6 +16,7 @@
     "nanoid": "6.0.2",
     "playwright-core": "1.64.0",
     "sharp": "0.35.5",
+    "three": "0.188.0",
     "tsx": "4.23.15"
   },
   "devDependencies": {

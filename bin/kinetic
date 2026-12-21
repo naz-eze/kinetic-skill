@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs the Kinetic studio kit. Works from a git clone (after npm install) or as a Claude Code plugin.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-if [ ! -x "$ROOT/node_modules/.bin/tsx" ]; then
+# three is checked too: kits installed before 3D support need it added.
+if [ ! -x "$ROOT/node_modules/.bin/tsx" ] || [ ! -d "$ROOT/node_modules/three" ]; then
   echo "Installing the kit's packages (once)..." >&2
   (cd "$ROOT" && npm install --omit=dev --no-audit --no-fund >&2) || { echo "npm install failed in $ROOT" >&2; exit 1; }
 fi

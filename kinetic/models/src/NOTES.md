@@ -1,0 +1,97 @@
+# figure.glb: stylised bodybuilder mannequin
+
+A matte, faceless mannequin with a bodybuilder's proportions, for explainer shorts about poses,
+judging and divisions. Fully procedural (no third-party mesh, so no licence to track).
+
+## Regenerate
+
+    node kinetic/models/src/generate.mjs            # writes kinetic/models/figure.glb
+    FIGURE_VERBOSE=1 node kinetic/models/src/generate.mjs   # also lists triangles per part
+
+`generate.mjs` opens headless Chromium (playwright-core and three.js from this repo's
+node_modules), runs `figure.js` in the page and writes the bytes GLTFExporter returns. It takes about
+a second. After regenerating, run `kinetic add-model <project> figure` again in any project that
+uses it: a project keeps its own copy.
+
+Everything to tune is in `figure.js`:
+- `parts()`: each muscle group's shape (ellipsoids, rounded boxes, tapered capsules, merged) and
+  its mesh cell size. `DETAIL` scales every cell size (higher = fewer triangles).
+- `W`: skin weights per part, as a function of bind-pose position.
+- `boneTable()`: joints. `POSES`: the two poses, as joint angles in degrees (commented there).
+  The generator prints where each pose puts the shoulder, elbow, wrist and ankle.
+
+## Conventions
+- Metres, Y up, 1.80 m tall, feet on y = 0, centred on x = z = 0, facing +Z.
+- "L" is the figure's own left (+X), so it is on the right of the screen in a front view.
+- Bind pose: A-pose, arms 45° from the sides, legs straight. Left and right are exact mirrors.
+- One material, "Figure" (#F4F1EC, roughness 0.8, metalness 0). To recolour a part, clone it for
+  that part.
+- Bones are prefixed "Bone" because four parts the brief names (Head, Neck, HandL/R, FootL/R) would
+  otherwise share a name with a bone; GLTFLoader renames duplicates ("HandL_1") and
+  getObjectByName / animation tracks could then hit the wrong node.
+
+## Bones (23)
+BoneHips > BoneSpine > BoneChest > BoneNeck > BoneHead
+BoneChest > BoneLatL/R (lat flare: a small turn about Z)
+BoneChest > BoneShoulderL/R (collarbone) > BoneUpperArmL/R > BoneUpperArmTwistL/R > BoneForeArmL/R > BoneHandL/R
+BoneHips > BoneUpperLegL/R > BoneLowerLegL/R > BoneFootL/R
+
+BoneUpperArm carries the swing of the arm (raise, lower, forward, back) and the deltoid follows
+it. BoneUpperArmTwist carries the turn of the arm about its own length; biceps and triceps follow
+it. Keeping the two apart stops the deltoid sliding round to the back of the shoulder when the arm
+is raised and turned out, as in a double biceps. When posing by hand, put swing on BoneUpperArm
+and twist on BoneUpperArmTwist.
+
+## Parts (39)
+Muscle groups: Traps, DeltoidL/R, PecL/R, LatL/R, Abs, ObliquesL/R, LowerBack, BicepsL/R,
+TricepsL/R, ForearmL/R, GluteL/R, QuadL/R, HamstringL/R, CalfL/R.
+Neutral volumes: Head, Neck, Torso (ribcage, waist, collarbone yoke), Pelvis (posing-trunks
+volume), TeresL/R (rear shoulder-blade muscles, between lat, trap and rear deltoid), ArmL/R (the
+core of the arm: elbow, wrist, inner arm), LegL/R (the core of the leg: inner thigh, knee, shin),
+HandL/R (fists), FootL/R.
+
+Each part is its own closed volume, overlapping its neighbours. The creases between muscles are
+where volumes cross, so nothing depends on colour. ArmL/R and LegL/R are skinned across the elbow,
+knee, wrist and ankle; muscles mostly ride one bone and overlap at the joints.
+
+## Clips (each 1 s, a held pose: keys at 0 and 1 for every bone, plus BoneHips.position)
+- "Relaxed": front relaxed stance, arms about 17° off the sides, elbows slightly bent, lats
+  lightly flared, toes a little out.
+- "FrontDoubleBiceps": feet shoulder width (ankles 0.40 m apart), toes out about 12°; upper arms
+  3° above level; elbows bent to about 67° between upper arm and forearm; wrists curled in 40°;
+  fists beside the head at crown height; collarbones raised, chest lifted, lats flared.
+
+Blend with an AnimationMixer (both actions playing, weights k and 1 − k, `mixer.setTime(0)`), or
+read the quaternions out of the clips and slerp per bone.
+
+## Using it in a section: one thing to know
+Set `frustumCulled = false` on the figure's meshes after loading:
+
+    gltf.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; });
+
+three.js works out a skinned mesh's bounding sphere once, in whatever pose the first drawn frame
+has, and keeps it. In a close-up of a later pose, parts that have moved (hands, forearms) are then
+wrongly culled and vanish. Seen in testing: Relaxed drawn first, then a close-up of the raised arm
+in FrontDoubleBiceps lost its hand and forearm.
+
+## Known weaknesses
+- It is a mannequin made of merged ellipsoids, and reads as one: clean and deliberate, not
+  anatomical. Muscles have no striations, insertions or tendons.
+- Back: the weakest side. Traps are a kite, lats two plates, erectors two slim columns; rear
+  deltoid heads, rhomboids and the "Christmas tree" are not modelled. Fine for a relaxed back view;
+  a back double biceps or back lat spread will need more shapes there.
+- No serratus, no separate shin muscle (tibialis), no adductor part (inner thigh is in LegL/R), no
+  separate deltoid heads, quad heads or upper/lower chest. Add parts in `parts()` if a video has to
+  point at them.
+- Muscles do not change shape when flexed (no morph targets): the biceps is the same size relaxed
+  and flexed. The lat "spread" is a turn of the whole lat about its lower end.
+- Shoulder: with the arm overhead (beyond about 120° from the side) the deltoid and armpit will
+  stretch badly. Tested range is arm at the side to slightly above level.
+- Elbow and knee beyond about 120° of bend will pinch (plain linear skinning, no helper bones).
+  Deep squats, a most-muscular crunch or a kneeling pose are untested.
+- Wrist is narrow where the fist curls in; hands are fists only (no open hand, no fingers).
+- Head is a plain egg; feet are sock shapes with no toes.
+- Hip: fine for a stance up to roughly 15° out to the side; a side lunge or raised knee is
+  untested and the glute/quad tops will show a step against the pelvis.
+- The file holds one skin per part (39, all with the same 23 joints): that is how GLTFExporter
+  writes parts that share a skeleton. Harmless, a little redundant.

@@ -10,6 +10,7 @@ import type { Chunk } from "@/db/schema";
 import { listVoices } from "@/lib/elevenlabs";
 import { captureArticle, prepareImage, readAssetManifest, type PreparedAsset } from "@/video/assets";
 import { firstFrame, frameDifference, lastFrame, SEAM_TOLERANCE } from "@/video/handoff";
+import { addModel, describeModel, modelsReport } from "@/video/models";
 import { ensureVideoDirs } from "@/video/paths";
 import { formatTime } from "@/video/plan";
 import { concatFiles, previewWithConfig, renderWithConfig } from "@/video/render";
@@ -18,7 +19,7 @@ import { buildBrief, handoffFor, sectionConfig, sectionTimeline } from "./brief.
 import { burnCaptions } from "./captions.mjs";
 import { collectedImage, collectImages, imagesReport } from "./images.mjs";
 import { narrate } from "./narrate.mjs";
-import { rules } from "./rules.mjs";
+import { rules, usesThree } from "./rules.mjs";
 import { setup } from "./setup.mjs";
 import {
   fileIn,
@@ -78,6 +79,8 @@ const HELP = `Kinetic studio kit: make narrated motion-graphics videos from Clau
   prepare-image <id> (--asset <iN> | --url <url>) --subject "…" [--kind image|logo|person]
   add-image <id> <file> --subject "…" [--caption "…"]   the creator's own image
   capture <id> --url <url> [--source sN] [--highlight "…"]   screenshot a real article
+  add-model <id> <file.glb | library name> [--subject "…"]   a 3D model for sections to use (turns 3D on)
+  models <id>                                           3D models in the project and in your model library
   sounds <id>                                           sound effects available
   create-sound <id> --name <name> --seconds <n> --description "…"   (ElevenLabs, paid)
   export <id>                                           join every section into the final video
@@ -180,6 +183,10 @@ export async function main(argv: string[]) {
       await main(["sounds", id]);
       log(`\n${"=".repeat(20)} IMAGES ${"=".repeat(20)}\n`);
       await main(["assets", id, sec]);
+      if (usesThree(id)) {
+        log(`\n${"=".repeat(20)} MODELS ${"=".repeat(20)}\n`);
+        log(modelsReport(id));
+      }
       log(`\n${"=".repeat(20)} FILES ${"=".repeat(20)}\n`);
       return log(listCode(id, sec));
     }
@@ -229,6 +236,14 @@ export async function main(argv: string[]) {
 
     case "add-image":
       return addImage(need(id, "project id"), need(sec, "image file"), str(args, "subject") ?? path.basename(sec), str(args, "caption"));
+
+    case "add-model": {
+      const m = addModel(need(id, "project id"), need(sec, "model file or library name"), str(args, "subject"));
+      return log(`Added. Sections in this project can now draw in 3D.\n${describeModel(m)}`);
+    }
+
+    case "models":
+      return log(modelsReport(need(id, "project id")));
 
     case "capture": {
       const a = await captureArticle(need(id, "project id"), { url: need(str(args, "url"), "--url"), highlight: str(args, "highlight"), sourceId: str(args, "source") ?? null });

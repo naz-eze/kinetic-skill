@@ -5,6 +5,7 @@
 import type { Chunk } from "@/db/schema";
 import { FORMAT_LABEL, FORMAT_SIZE } from "@/lib/video-format";
 import { readAssetManifest } from "@/video/assets";
+import { readModelManifest } from "@/video/models";
 import { lastFrame, type Handoff } from "@/video/handoff";
 import { VIDEO } from "@/video/paths";
 import { formatTime } from "@/video/plan";
@@ -62,6 +63,7 @@ export function sectionConfig(id: string, section: Section) {
     style: project.style ?? DEFAULT_STYLE,
     timeline: sectionTimeline(id, section),
     assets: readAssetManifest(id) as unknown[],
+    models: readModelManifest(id) as unknown[],
   };
 }
 
