@@ -165,7 +165,9 @@ const W = {
   deltoid: (x, y, z) => {
     const d = -toArm(x, y, z)[1];
     const t = ss(-0.03, 0.085, d);
-    return [["ShoulderL", 1 - t], ["UpperArmL", t]];
+    // the cap follows its own bone (Delt), which a pose can hold back from the arm's swing (deltFollow); the lower end follows the arm
+    const u = ss(0.09, 0.17, d);
+    return [["ShoulderL", 1 - t], ["DeltL", t * (1 - u)], ["UpperArmL", t * u]];
   },
   armCore: (x, y, z) => {
     const d = -toArm(x, y, z)[1];
@@ -217,7 +219,7 @@ const W = {
 //   clips                  which of POSES to bake in
 const WOMAN = { hands: "open", wear: "twopiece", hair: true, legDx: 0.008, hipCurve: true };
 export const BUILDS = {
-  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB", "FrontLatSpread", "SideChest"] },
+  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB", "FrontLatSpread", "SideChest", "SideTriceps", "AbsAndThighs", "BackDoubleBiceps", "BackLatSpread"] },
   "mens-physique": {
     file: "figure-mens-physique", hands: "open", wear: "boardshorts", hipCurve: true, clips: ["Relaxed", "MensPhysiqueFront", "MensPhysiqueBack"],
     chest: [0.96, 0.92], waist: [0.82, 0.86], pelvis: [0.92, 0.94],
@@ -230,7 +232,7 @@ export const BUILDS = {
     m: { Neck: 0.95, Traps: 0.88, Deltoid: 0.96, Pec: [1, 1, 0.94], Arm: 0.96, Biceps: 0.94, Triceps: 0.93, Forearm: 0.94, Glute: 0.94, Leg: 0.95, Quad: 0.93, Hamstring: 0.93, Calf: 0.94 },
   },
   bikini: {
-    ...WOMAN, file: "figure-bikini", heels: 0.075, bust: 1.3, clips: ["Relaxed", "BikiniFront", "BikiniBack"],
+    ...WOMAN, file: "figure-bikini", heels: 0.075, bust: 1.3, clips: ["Relaxed", "BikiniFront", "BikiniBack", "WabbaBikiniFront", "WabbaBikiniSide"],
     chest: [0.78, 0.8], waist: [0.74, 0.78], pelvis: [0.96, 0.94],
     m: { Head: [0.94, 0.94, 0.94], Neck: 0.72, Traps: 0.48, Teres: 0.5, Deltoid: 0.56, Pec: [0.88, 0.88, 0.4], Lat: 0.52, Abs: [0.9, 1, 0.6], Obliques: 0.9, LowerBack: 0.55, Arm: 0.66, Biceps: 0.46, Triceps: 0.48, Forearm: 0.54, Hand: [0.84, 0.84, 0.84],
       Glute: [0.93, 1, 0.8], Leg: 0.82, Quad: 0.6, Hamstring: 0.7, Calf: 0.64, Foot: 0.86 },
@@ -377,6 +379,15 @@ function parts() {
     { mirror: true, grp: "chest", about: [0.11, 1.27, -0.04] },
   );
 
+  // Armpit: the chest and lat swept up into an arm raised overhead. Only in builds with a pose that asks for it
+  // (`armpit` in POSES); it is shaped for that pose's arm and shrunk to nothing in every other clip.
+  if (B.clips.some((n) => POSES[n].armpit)) add(
+    "ArmpitL",
+    U(0.04, cone([0.17, 1.38, 0.045], [0.27, 1.6, -0.035], 0.062, 0.05), cone([0.2, 1.3, -0.05], [0.29, 1.6, -0.09], 0.06, 0.04)),
+    () => [["ArmpitL", 1]],
+    { mirror: true },
+  );
+
   // Shoulder and arm (written in the arm's own axes: down the arm is −Y)
   add(
     "DeltoidL",
@@ -507,7 +518,11 @@ function parts() {
     // the cloth bridges the cleft between the glutes instead of following it
     const seat = (x, y, z) => smin(hips(x, y, z), ell([0, 0.9, -0.062], [0.07, 0.1, 0.07])(x, y, z), 0.03);
     // high-cut: a V front and back, a narrow strap over each hip
-    const brief = (x, y, z) => Math.max(seat(x, y, z) - 0.005, y - 1.0, (0.83 + 0.92 * Math.abs(x) - y) * 0.73);
+    const vcut = (x, y, z) => Math.max(seat(x, y, z) - 0.005, y - 1.0, (0.83 + 0.92 * Math.abs(x) - y) * 0.73);
+    // the gusset: below the point of the V the cloth carries on down between the legs and up the back
+    const pelvis = sym(F.Pelvis);
+    const gusset = (x, y, z) => Math.max(pelvis(x, y, z) - 0.006, Math.abs(x) - 0.036, y - 0.88);
+    const brief = (x, y, z) => smin(vcut(x, y, z), gusset(x, y, z), 0.012);
     const briefW = (x, y, z) => { const t = ss(0.97, 0.84, y) * 0.6 * ss(0.0, -0.05, z); return [["Hips", 1 - t], ["UpperLeg" + side(x), t]]; };
     add("Bottoms", brief, briefW, { material: "Garment", h: 0.006 });
   }
@@ -522,6 +537,8 @@ function boneTable() {
     ["LatL", "Chest", [0.07, 1.08, -0.07]],
     ["ShoulderL", "Chest", [0.045, 1.47, -0.005]],
     ["UpperArmL", "ShoulderL", SHOULDER],
+    ["DeltL", "ShoulderL", SHOULDER],
+    ["ArmpitL", "Chest", [0.2, 1.42, -0.02]],
     ["UpperArmTwistL", "UpperArmL", fromArm(0, -0.1, 0)],
     ["ForeArmL", "UpperArmTwistL", fromArm(0, -UPPER_ARM, 0)],
     ["HandL", "ForeArmL", fromArm(0, -(UPPER_ARM + FOREARM), 0)],
@@ -548,6 +565,9 @@ function boneTable() {
 //   armTwist               upper arm turned outward about its own length (90 = biceps on top when the arm is level)
 //   elbow, wrist           bend (toward the biceps side)
 //   turn                   upper body turned toward the figure's left (the arms' directions stay as written, in the room)
+//   look                   head turned toward the figure's left (at the neck)
+//   deltFollow             how far the shoulder muscle's cap swings with the upper arm (1 = all the way; less for arms raised overhead)
+//   armpit                 show the Armpit part (chest and lat swept up into the raised arm); it is shaped for AbsAndThighs
 //   lat                    lat flared outward
 //   latWide                lat made wider, outward from its inner edge (1 = unchanged); it stays joined to the torso
 //   legOut, legTurn        thigh moved sideways; whole leg turned outward (toes out)
@@ -569,6 +589,24 @@ const POSES = {
   SideChest: { spine: -4, chest: -8, neck: 5, head: 3, turn: 16, clavicle: 4, arm: [12, 8], armTwist: -15, elbow: 95, wrist: 20, lat: 5, legOut: 0, legTurn: 4, knee: 0,
     right: { clavicle: 2, arm: [-10, 19], armTwist: -60, elbow: 74, wrist: 10 },
     lead: { out: 0, fwd: 22, turn: 0, knee: 54, footPitch: 35 } },
+  // IFBB wording: "both arms behind his back, ... grasping the front arm by the wrist with his rear hand. The leg nearest
+  // the judges will be bent at the knee and the foot will rest flat on the floor. The leg farthest to the judges will be
+  // bent at the knee and the foot resting on the toes." The figure's left side is the near side.
+  SideTriceps: { spine: -3, chest: -7, neck: 5, head: 3, turn: 10, clavicle: 2, arm: [6, -14], armTwist: -95, elbow: 46, wrist: 10, lat: 5, legOut: 0, legTurn: 4, knee: 0,
+    right: { clavicle: 0, arm: [-8, -30], armTwist: -100, elbow: 37, wrist: 10 },
+    lead: { out: 0, fwd: 18, turn: 0, knee: 30, footPitch: 0, restPitch: 35 } },
+  // IFBB wording: "place both arms behind the head and ... one leg forward", "crunching the trunk slightly forward".
+  AbsAndThighs: { spine: 6, chest: 7, neck: 0, head: 0, clavicle: 16, arm: [150, -15], armTwist: 140, elbow: 140, deltFollow: 1, armpit: true, wrist: 15, lat: 8, legOut: 3, legTurn: 8, knee: 0,
+    lead: { out: 6, fwd: 21, turn: 12, knee: 10, footPitch: 0 } },
+  // IFBB wording: "bend the arms and wrists as in the Front Double Biceps pose, and ... place one foot back, resting on
+  // the toes". The clip still faces +Z: show it from behind. The left foot is the one set back.
+  BackDoubleBiceps: { spine: -4, chest: -5, neck: 3, head: 2, clavicle: 10, arm: [90, -4], armTwist: 90, elbow: 113, wrist: 40, lat: 12, legOut: 4, legTurn: 9, knee: 0,
+    lead: { out: 5, fwd: -3, turn: 10, knee: 30, footPitch: 38 } },
+  // IFBB wording: "hands on his waist with his elbows kept wide, with the legs and feet in-line and up to 15 cm apart",
+  // lats "as wide as possible", and "the opposite calf to that which was displayed during the back double biceps":
+  // the right heel comes up a little (side: "right"). The clip still faces +Z: show it from behind.
+  BackLatSpread: { spine: -1, chest: -3, neck: 3, head: 2, clavicle: 8, arm: [46, 6], armTwist: -84, elbow: 90, wrist: 14, lat: 8, latWide: 1.15, legOut: 0, legTurn: 7, knee: 0,
+    lead: { side: "right", out: 2, fwd: 6, turn: 7, knee: 16, footPitch: 24 } },
   // Men's physique front pose: the figure's left hand resting on the hip (elbow out to the side and a little back), the
   // left leg moved slightly to the side, the right arm hanging a little away from the body with an open hand.
   // right = the right arm's own angles where they differ from the left's.
@@ -585,6 +623,17 @@ const POSES = {
   BikiniFront: { spine: -3, chest: -6, neck: 4, head: 3, clavicle: 2, arm: [41, -14], armTwist: -75, elbow: 86, wrist: 12, lat: 3, legOut: 2, legTurn: 6, knee: 0,
     right: { clavicle: 1, arm: [19, -2], armTwist: -20, elbow: 12, wrist: 8 },
     lead: { out: 11, fwd: 3, turn: 18, knee: 0, footPitch: 0 } },
+  // WABBA Miss Bikini "facilitated basic stance from the front" (Athletes Rulebook Rev 01-2026, p.11): legs at least hip-width
+  // apart, knees extended, heels on the ground, centre of gravity in the middle, hips slightly back with no rotation, chest and
+  // shoulders lifted, one hand on the hip, the other hand slightly flexed at the side with the forearm vertical and the palm out.
+  WabbaBikiniFront: { spine: -5, chest: -6, neck: 4, head: 3, clavicle: 2, arm: [41, -14], armTwist: -75, elbow: 86, wrist: 12, lat: 5, legOut: 7, legTurn: 10, knee: 0,
+    right: { clavicle: 1, arm: [24, -2], armTwist: -80, elbow: 24, wrist: -28 } },
+  // WABBA Miss Bikini side position, left side to the judges (Athletes Rulebook Rev 01-2026, p.11): the leg in front of the judges
+  // bent with its heel off the ground, the other leg extended, feet next to each other; hips pushed back; upper body turned
+  // toward the judges, chest lifted; the near arm off the trunk with the forearm vertical and the palm out; other hand on the waist.
+  WabbaBikiniSide: { spine: -7, chest: -3, neck: 3, head: 2, turn: 40, look: 35, clavicle: 2, arm: [24, -2], armTwist: -80, elbow: 24, wrist: -28, lat: 4, legOut: 0, legTurn: 3, knee: 0,
+    right: { clavicle: 2, arm: [41, -14], armTwist: -75, elbow: 86, wrist: 12 },
+    lead: { out: 0, fwd: 8, turn: 3, knee: 30, footPitch: 25 } },
   // Bikini back stance (shown from behind): the same hand on the hip and leg to the side, the lower back a little arched
   BikiniBack: { spine: -8, chest: -3, neck: 2, head: 2, clavicle: 2, arm: [41, -14], armTwist: -75, elbow: 86, wrist: 12, lat: 3, legOut: 2, legTurn: 6, knee: 0,
     right: { clavicle: 1, arm: [19, -2], armTwist: -20, elbow: 12, wrist: 8 },
@@ -602,7 +651,7 @@ function solvePose(p, table) {
   // turn: the upper body turned toward the figure's left, half at the waist and half at the chest
   q.Spine = qAxis(Y, (p.turn ?? 0) / 2).multiply(qAxis(X, p.spine));
   q.Chest = qAxis(Y, (p.turn ?? 0) / 2).multiply(qAxis(X, p.chest));
-  q.Neck = qAxis(X, p.neck);
+  q.Neck = qAxis(Y, p.look ?? 0).multiply(qAxis(X, p.neck));
   q.Head = qAxis(X, p.head);
   q.LatL = qAxis(Z, -p.lat);
   /** One arm's joints from a pose's angles, written as the left arm. */
@@ -616,6 +665,7 @@ function solvePose(p, table) {
     const trunk = rightSide ? mirrorQ(q.Spine).multiply(mirrorQ(q.Chest)) : q.Spine.clone().multiply(q.Chest);
     const parentWorld = trunk.multiply(o.ShoulderL);
     o.UpperArmL = parentWorld.clone().invert().multiply(swingWorld);
+    o.DeltL = new THREE.Quaternion().slerp(o.UpperArmL, s.deltFollow ?? 1);
     o.UpperArmTwistL = qAxis(ARM_DIR, -s.armTwist);
     o.ForeArmL = qAxis(ARM_OUT, -s.elbow);
     o.HandL = qAxis(ARM_OUT, -s.wrist);
@@ -645,16 +695,19 @@ function solvePose(p, table) {
     const hipsY = pos.Hips.y + (pos.FootL.y + lift - leadAnkleY);
     // support leg: thigh forward by a, knee bent by a + b, so the ankle stays under the hip at the new height
     const T = thighBind.length(), S = shinBind.length();
-    const drop = (pos.UpperLegL.y + hipsY - pos.Hips.y - pos.FootL.y) / Math.cos(p.legOut * RAD);
+    const restLift = 0.15 * Math.sin((L.restPitch ?? 0) * RAD); // restPitch: the other foot up on its toes
+    const drop = (pos.UpperLegL.y + hipsY - pos.Hips.y - pos.FootL.y - restLift) / Math.cos(p.legOut * RAD);
     let lo = 0, hi = 60 * RAD;
     const reach = (a) => T * Math.cos(a) + S * Math.cos(Math.asin(Math.min(1, (T * Math.sin(a)) / S)));
     for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (reach(mid) > drop) lo = mid; else hi = mid; }
     const a = lo / RAD, b = Math.asin(Math.min(1, (T * Math.sin(lo)) / S)) / RAD;
     const upper = qAxis(Z, p.legOut).multiply(qAxis(X, -a)).multiply(qAxis(Y, p.legTurn));
     const lower = qAxis(X, a + b);
-    const foot = upper.clone().multiply(lower).invert().multiply(qAxis(Y, p.legTurn + 2));
+    const foot = upper.clone().multiply(lower).invert().multiply(qAxis(Y, p.legTurn + 2)).multiply(qAxis(X, L.restPitch ?? 0));
     const mirror = (l) => new THREE.Quaternion(l.x, -l.y, -l.z, l.w);
     q.UpperLegR = mirror(upper); q.LowerLegR = mirror(lower); q.FootR = mirror(foot);
+    // side: "right" = the right leg is the one set apart: swap the two legs through the mid-plane
+    if (L.side === "right") for (const n of ["UpperLeg", "LowerLeg", "Foot"]) { const l = q[n + "L"], r = q[n + "R"]; q[n + "L"] = mirror(r); q[n + "R"] = mirror(l); }
     return { q, hipsY };
   }
   const thigh = thighBind.clone().applyQuaternion(q.UpperLegL);
@@ -842,6 +895,7 @@ export async function buildFigure(build = "bodybuilding") {
   // clips: one held pose each
   const clips = [];
   const wideLats = B.clips.some((n) => POSES[n].latWide);
+  const armpits = B.clips.some((n) => POSES[n].armpit);
   for (const [name, spec] of Object.entries(POSES).filter(([n]) => B.clips.includes(n))) {
     const { q, hipsY } = solvePose(spec, table);
     const tracks = [];
@@ -851,6 +905,7 @@ export async function buildFigure(build = "bodybuilding") {
     }
     // lat width: only in builds where a pose asks for it (every clip of that build then carries the track, so clips blend)
     if (wideLats) for (const bn of ["LatL", "LatR"]) { const w = spec.latWide ?? 1; tracks.push(new THREE.VectorKeyframeTrack(`${BONE(bn)}.scale`, [0, 1], [w, 1, 1, w, 1, 1])); }
+    if (armpits) for (const bn of ["ArmpitL", "ArmpitR"]) { const w = spec.armpit ? 1 : 0.001; tracks.push(new THREE.VectorKeyframeTrack(`${BONE(bn)}.scale`, [0, 1], [w, w, w, w, w, w])); }
     const hp = bones.get("Hips").position;
     tracks.push(new THREE.VectorKeyframeTrack(`${BONE("Hips")}.position`, [0, 1], [hp.x, hipsY, hp.z, hp.x, hipsY, hp.z]));
     clips.push(new THREE.AnimationClip(name, 1, tracks));
@@ -861,6 +916,11 @@ export async function buildFigure(build = "bodybuilding") {
     root.updateMatrixWorld(true);
     const at = (bn) => new THREE.Vector3().setFromMatrixPosition(bones.get(bn).matrixWorld).toArray().map((v) => v.toFixed(3)).join(", ");
     console.log(`${name}: shoulder ${at("UpperArmL")} | elbow ${at("ForeArmL")} | wrist ${at("HandL")} | head ${at("Head")} | ankle ${at("FootL")}` + (spec.right ? ` | right elbow ${at("ForeArmR")} | right wrist ${at("HandR")} | right ankle ${at("FootR")}` : ""));
+    { // the left arm's joints in the chest's own bind space (for shaping parts that must meet a posed arm)
+      const ch = bones.get("Chest"), cb = table.find(([n]) => n === "Chest")[2];
+      const inChest = (bn) => { const v = ch.worldToLocal(new THREE.Vector3().setFromMatrixPosition(bones.get(bn).matrixWorld)); return [v.x + cb[0], v.y + cb[1], v.z + cb[2]].map((n) => n.toFixed(3)).join(", "); };
+      console.log(`  in chest space: shoulder ${inChest("UpperArmL")} | elbow ${inChest("ForeArmL")} | wrist ${inChest("HandL")}`);
+    }
     for (const [bn] of table) bones.get(bn).quaternion.identity();
     hp.y = keepY;
     root.updateMatrixWorld(true);

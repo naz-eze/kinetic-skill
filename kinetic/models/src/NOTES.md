@@ -11,14 +11,14 @@ the bodybuilder resized (trunk sections, single parts), plus hands, heels and st
 
 | File | Division | Wear | Hands | Clips |
 |------|----------|------|-------|-------|
-| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB, FrontLatSpread, SideChest |
+| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB, FrontLatSpread, SideChest, SideTriceps, AbsAndThighs, BackDoubleBiceps, BackLatSpread |
 | figure-classic-physique.glb | Classic Physique (IFBB: Classic Bodybuilding) | Shorts (short, tight) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB |
 | figure-mens-physique.glb | Men's Physique | Shorts (board shorts to above the knee) | open | Relaxed, MensPhysiqueFront, MensPhysiqueBack |
 | figure-womens-bodybuilding.glb | Women's Bodybuilding | Top, Bottoms; barefoot | fists | Relaxed, FrontDoubleBiceps |
 | figure-womens-physique.glb | Women's Physique | Top, Bottoms; barefoot | open | Relaxed, FrontDoubleBiceps |
 | figure-womens-figure.glb | Figure (IFBB: Body Fitness; also Fitness) | Top, Bottoms; heels | open | Relaxed |
 | figure-wellness.glb | Wellness | Top, Bottoms; heels | open | Relaxed, BikiniFront, BikiniBack |
-| figure-bikini.glb | Bikini | Top, Bottoms; heels | open | Relaxed, BikiniFront, BikiniBack |
+| figure-bikini.glb | Bikini | Top, Bottoms; heels | open | Relaxed, BikiniFront, BikiniBack, WabbaBikiniFront, WabbaBikiniSide |
 
 - Stage wear is its own part ("Shorts", or "Top" and "Bottoms") in a second material, "Garment"
   (#34343A). The women's builds also have a "Hair" part (a bun) in the Figure material.
@@ -34,6 +34,13 @@ the bodybuilder resized (trunk sections, single parts), plus hands, heels and st
 - "BikiniFront": the left hand resting on the hip, the left leg moved slightly to the side with
   the knee straight, the right arm hanging a little away from the body, hand open; chest out.
   The hips stay level (the rig has no hip tilt).
+- "WabbaBikiniFront" (bikini only): WABBA's "facilitated basic stance from the front" (Athletes Rulebook Rev 01-2026,
+  p.11): legs evenly hip-width apart, knees straight, heels down, left hand on the hip, the right arm slightly bent
+  with the forearm vertical and the hand turned out.
+- "WabbaBikiniSide" (bikini only): WABBA's side position with the figure's left side to the judges (rulebook p.11): left
+  leg bent with the heel raised, right leg straight, hips back, upper body and head turned to the left (pose keys `turn`
+  and the new `look`), left arm off the trunk with the forearm vertical, right hand on the waist. For the right-side
+  position, mirror the figure in the scene (scale x = -1).
 - "BikiniBack": the same hand on the hip and leg to the side, with the lower back a little
   arched; made to be shown from behind.
 - The other division poses (quarter turns, the other women's divisions)
@@ -123,6 +130,32 @@ knee, wrist and ankle; muscles mostly ride one bone and overlap at the joints.
   on its toes, right knee a little bent. The figure still faces +Z in the clip: turn the figure or
   the camera to show its left side. The fists overlap; there are no fingers to grip with.
   Bodybuilding build only.
+- "SideTriceps": the IFBB pose with the figure's left side as the near side ("both arms behind his
+  back, either linking his fingers or grasping the front arm by the wrist with his rear hand. The
+  leg nearest the judges will be bent at the knee and the foot will rest flat on the floor. The leg
+  farthest to the judges will be bent at the knee and the foot resting on the toes"). Left arm down
+  and a little back with the elbow bent 46° so the fist sits behind the middle of the hips; the
+  right arm reaches behind the back and its fist meets the left one (it reads as linked hands; with
+  a straighter front arm the rear hand cannot reach). Left knee bent with the foot flat, right knee
+  bent with the foot on its toes (`restPitch` in a pose's `lead`). Upper body turned 10° to the
+  near side. Bodybuilding build only.
+- "AbsAndThighs": the IFBB pose ("place both arms behind the head and ... one leg forward",
+  "crunching the trunk slightly forward"). Elbows above the head and out, fists meeting behind the
+  neck, trunk bent 13° forward, left leg about a foot length forward with both feet flat. Arms
+  overhead need the "ArmpitL/R" part: the chest and lat swept up into the raised arm. It hangs on
+  its own bone (child of Chest), is shaped for this pose's arm only, and its scale track shrinks it
+  to nothing in every other clip (`armpit` in `POSES`; the part exists only in builds with such a
+  pose). Without it the arms look perched on a flat-topped torso. The deltoid's cap also has its
+  own bone (DeltL/R, same joint as the upper arm) that a pose can hold back with `deltFollow`;
+  every pose leaves it at 1 today. Bodybuilding build only.
+- "BackDoubleBiceps": the IFBB pose ("bend the arms and wrists as in the Front Double Biceps pose,
+  and ... place one foot back, resting on the toes"). The front double biceps arms, lats flared, a
+  slight lean back, the left foot a short step back on its toes with the knee bent 30°. The clip
+  still faces +Z: turn the figure or the camera to show its back. Bodybuilding build only.
+- "BackLatSpread": the IFBB pose ("hands on his waist with his elbows kept wide, with the legs and
+  feet in-line and up to 15 cm apart"). The front lat spread arms, lats widened (latWide 1.15), and
+  the right heel raised a little to show the opposite calf to BackDoubleBiceps (`lead.side: "right"`
+  swaps the set-apart leg to the right). Faces +Z: show it from behind. Bodybuilding build only.
 
 Blend with an AnimationMixer (both actions playing, weights k and 1 − k, `mixer.setTime(0)`), or
 read the quaternions out of the clips and slerp per bone.
@@ -158,3 +191,6 @@ in FrontDoubleBiceps lost its hand and forearm.
   untested and the glute/quad tops will show a step against the pelvis.
 - The file holds one skin per part (39, all with the same 23 joints): that is how GLTFExporter
   writes parts that share a skeleton. Harmless, a little redundant.
+
+- Two-piece bottoms (all women's builds, 2026-12-24): below the point of the V the cloth carries on as a gusset between
+  the legs (`gusset` in the "twopiece" wear), so no skin shows under the V from the front or back.
