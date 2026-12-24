@@ -217,7 +217,7 @@ const W = {
 //   clips                  which of POSES to bake in
 const WOMAN = { hands: "open", wear: "twopiece", hair: true, legDx: 0.008, hipCurve: true };
 export const BUILDS = {
-  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB", "FrontLatSpread"] },
+  bodybuilding: { file: "figure", clips: ["Relaxed", "FrontDoubleBiceps", "FrontDoubleBicepsIFBB", "FrontLatSpread", "SideChest"] },
   "mens-physique": {
     file: "figure-mens-physique", hands: "open", wear: "boardshorts", hipCurve: true, clips: ["Relaxed", "MensPhysiqueFront", "MensPhysiqueBack"],
     chest: [0.96, 0.92], waist: [0.82, 0.86], pelvis: [0.92, 0.94],
@@ -547,6 +547,7 @@ function boneTable() {
 //   arm                    [angle of the upper arm from straight down, in the plane of the body; angle forward of that plane]
 //   armTwist               upper arm turned outward about its own length (90 = biceps on top when the arm is level)
 //   elbow, wrist           bend (toward the biceps side)
+//   turn                   upper body turned toward the figure's left (the arms' directions stay as written, in the room)
 //   lat                    lat flared outward
 //   latWide                lat made wider, outward from its inner edge (1 = unchanged); it stays joined to the torso
 //   legOut, legTurn        thigh moved sideways; whole leg turned outward (toes out)
@@ -562,6 +563,12 @@ const POSES = {
   // IFBB wording: "legs and feet in-line and up to 15 cm apart", "open hands, or clenched fists, against, or gripping,
   // the lower waist or obliques", lats expanded. Fists on the waist, elbows out to the sides and a little forward.
   FrontLatSpread: { spine: -2, chest: -6, neck: 4, head: 3, clavicle: 6, arm: [46, 8], armTwist: -84, elbow: 90, wrist: 14, lat: 6, latWide: 1.25, legOut: 0, legTurn: 7, knee: 0 },
+  // IFBB wording: the arm nearest the judges bent "to a right-angle position, with the fist clenched", the other hand
+  // grasping its wrist; "the leg nearest the judges will be bent at the knee and will rest on the toes"; chest expanded.
+  // The figure's left side is the near side: show it from the figure's left.
+  SideChest: { spine: -4, chest: -8, neck: 5, head: 3, turn: 16, clavicle: 4, arm: [12, 8], armTwist: -15, elbow: 95, wrist: 20, lat: 5, legOut: 0, legTurn: 4, knee: 0,
+    right: { clavicle: 2, arm: [-10, 19], armTwist: -60, elbow: 74, wrist: 10 },
+    lead: { out: 0, fwd: 22, turn: 0, knee: 54, footPitch: 35 } },
   // Men's physique front pose: the figure's left hand resting on the hip (elbow out to the side and a little back), the
   // left leg moved slightly to the side, the right arm hanging a little away from the body with an open hand.
   // right = the right arm's own angles where they differ from the left's.
@@ -592,19 +599,22 @@ function solvePose(p, table) {
   const q = {};
   const I = () => new THREE.Quaternion();
   q.Hips = I();
-  q.Spine = qAxis(X, p.spine);
-  q.Chest = qAxis(X, p.chest);
+  // turn: the upper body turned toward the figure's left, half at the waist and half at the chest
+  q.Spine = qAxis(Y, (p.turn ?? 0) / 2).multiply(qAxis(X, p.spine));
+  q.Chest = qAxis(Y, (p.turn ?? 0) / 2).multiply(qAxis(X, p.chest));
   q.Neck = qAxis(X, p.neck);
   q.Head = qAxis(X, p.head);
   q.LatL = qAxis(Z, -p.lat);
   /** One arm's joints from a pose's angles, written as the left arm. */
-  const armOf = (s) => {
+  const mirrorQ = (l) => new THREE.Quaternion(l.x, -l.y, -l.z, l.w);
+  const armOf = (s, rightSide = false) => {
     const o = { ShoulderL: qAxis(Z, s.clavicle) };
     // upper arm: swing the bind direction onto the wanted direction, in world space
     const [a, f] = s.arm;
     const want = new THREE.Vector3(Math.sin(a * RAD) * Math.cos(f * RAD), -Math.cos(a * RAD) * Math.cos(f * RAD), Math.sin(f * RAD));
     const swingWorld = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...ARM_DIR), want);
-    const parentWorld = q.Spine.clone().multiply(q.Chest).multiply(o.ShoulderL);
+    const trunk = rightSide ? mirrorQ(q.Spine).multiply(mirrorQ(q.Chest)) : q.Spine.clone().multiply(q.Chest);
+    const parentWorld = trunk.multiply(o.ShoulderL);
     o.UpperArmL = parentWorld.clone().invert().multiply(swingWorld);
     o.UpperArmTwistL = qAxis(ARM_DIR, -s.armTwist);
     o.ForeArmL = qAxis(ARM_OUT, -s.elbow);
@@ -619,7 +629,7 @@ function solvePose(p, table) {
   q.FootL = shinWorld.clone().invert().multiply(qAxis(Y, p.legTurn + 2));
   // mirror: a rotation (x, y, z, w) reflected in the body's mid-plane is (x, −y, −z, w)
   for (const name of Object.keys(q)) if (/L$/.test(name)) { const l = q[name]; q[name.slice(0, -1) + "R"] = new THREE.Quaternion(l.x, -l.y, -l.z, l.w); }
-  if (p.right) for (const [name, l] of Object.entries(armOf({ ...p, ...p.right }))) q[name.slice(0, -1) + "R"] = new THREE.Quaternion(l.x, -l.y, -l.z, l.w);
+  if (p.right || p.turn) for (const [name, l] of Object.entries(armOf({ ...p, ...p.right }, true))) q[name.slice(0, -1) + "R"] = new THREE.Quaternion(l.x, -l.y, -l.z, l.w);
   // hips height: where does the ankle end up?
   const pos = Object.fromEntries(table.map(([n, , at]) => [n, new THREE.Vector3(...at)]));
   const thighBind = pos.LowerLegL.clone().sub(pos.UpperLegL), shinBind = pos.FootL.clone().sub(pos.LowerLegL);
@@ -850,7 +860,7 @@ export async function buildFigure(build = "bodybuilding") {
     hp.y = hipsY;
     root.updateMatrixWorld(true);
     const at = (bn) => new THREE.Vector3().setFromMatrixPosition(bones.get(bn).matrixWorld).toArray().map((v) => v.toFixed(3)).join(", ");
-    console.log(`${name}: shoulder ${at("UpperArmL")} | elbow ${at("ForeArmL")} | wrist ${at("HandL")} | head ${at("Head")} | ankle ${at("FootL")}`);
+    console.log(`${name}: shoulder ${at("UpperArmL")} | elbow ${at("ForeArmL")} | wrist ${at("HandL")} | head ${at("Head")} | ankle ${at("FootL")}` + (spec.right ? ` | right elbow ${at("ForeArmR")} | right wrist ${at("HandR")} | right ankle ${at("FootR")}` : ""));
     for (const [bn] of table) bones.get(bn).quaternion.identity();
     hp.y = keepY;
     root.updateMatrixWorld(true);

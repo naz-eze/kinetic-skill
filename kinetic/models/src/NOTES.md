@@ -11,7 +11,7 @@ the bodybuilder resized (trunk sections, single parts), plus hands, heels and st
 
 | File | Division | Wear | Hands | Clips |
 |------|----------|------|-------|-------|
-| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB, FrontLatSpread |
+| figure.glb | Men's Bodybuilding | posing trunks (the plain Pelvis volume) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB, FrontLatSpread, SideChest |
 | figure-classic-physique.glb | Classic Physique (IFBB: Classic Bodybuilding) | Shorts (short, tight) | fists | Relaxed, FrontDoubleBiceps, FrontDoubleBicepsIFBB |
 | figure-mens-physique.glb | Men's Physique | Shorts (board shorts to above the knee) | open | Relaxed, MensPhysiqueFront, MensPhysiqueBack |
 | figure-womens-bodybuilding.glb | Women's Bodybuilding | Top, Bottoms; barefoot | fists | Relaxed, FrontDoubleBiceps |
@@ -115,6 +115,14 @@ knee, wrist and ankle; muscles mostly ride one bone and overlap at the joints.
   only 6°, so they stay joined to the torso and widen it into a V. Swinging them out 26° instead
   left each lat hanging free between arm and torso, and it read as a second pair of arms.
   Bodybuilding build only; every clip of that build carries the lat scale track so clips blend.
+- "SideChest": the IFBB pose with the figure's left side as the near side ("the arm nearest the
+  judges to a right-angle position, with the fist clenched and, with the other hand, will grasp the
+  wrist. The leg nearest the judges will be bent at the knee and will rest on the toes"). Left
+  forearm level across the front of the ribs, right fist at the left wrist, chest lifted and the
+  upper body turned 16° toward the near side (`turn` in `POSES`), left knee bent 54° with the foot
+  on its toes, right knee a little bent. The figure still faces +Z in the clip: turn the figure or
+  the camera to show its left side. The fists overlap; there are no fingers to grip with.
+  Bodybuilding build only.
 
 Blend with an AnimationMixer (both actions playing, weights k and 1 − k, `mixer.setTime(0)`), or
 read the quaternions out of the clips and slerp per bone.
